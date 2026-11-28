@@ -39,7 +39,7 @@ DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 
 
 def git(*args: str) -> str:
-    return subprocess.check_output(["git", *args], text=True).strip()
+    return subprocess.check_output(["git", *args], encoding="utf-8").strip()
 
 
 def release_version(tag: str) -> str:
@@ -68,7 +68,7 @@ def verify_candidate(source: str, expected_image: str | None = None) -> str:
             "--format",
             "{{.Manifest.Digest}}",
         ],
-        text=True,
+        encoding="utf-8",
         timeout=60,
     ).strip()
     if not DIGEST_RE.fullmatch(digest):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from contextlib import nullcontext
@@ -48,8 +49,10 @@ def test_metadata_verification_binds_workflow_tag_and_commit(
         assert tag == TAG
         return manifest.read_bytes() if asset == installed.MANIFEST else b"bundle"
 
-    def verify(args: list[str], *, check: bool, capture_output: bool, timeout: int) -> None:
-        assert check and capture_output and timeout > 0
+    def verify(
+        args: list[str], *, check: bool, capture_output: bool, encoding: str, timeout: int
+    ) -> None:
+        assert check and capture_output and encoding == "utf-8" and timeout > 0
         assert Path(args[3]).read_bytes() == manifest.read_bytes()
         assert Path(args[5]).read_bytes() == b"bundle"
         assert args[args.index("--source-ref") + 1] == f"refs/tags/{TAG}"
@@ -70,8 +73,10 @@ def test_rejects_invalid_release_asset_and_bad_signature(
     def download(_tag: str, _asset: str) -> bytes:
         return json.dumps(entry).encode()
 
-    def reject(args: list[str], *, check: bool, capture_output: bool, timeout: int) -> None:
-        raise subprocess.CalledProcessError(1, args)
+    def reject(
+        args: list[str], *, check: bool, capture_output: bool, encoding: str, timeout: int
+    ) -> None:
+        raise subprocess.CalledProcessError(1, args, stderr="invalid signature")
 
     monkeypatch.setattr(installed, "_download", download)
     monkeypatch.setattr(installed.shutil, "which", _gh_path)
@@ -79,7 +84,7 @@ def test_rejects_invalid_release_asset_and_bad_signature(
     with pytest.raises(ValueError, match="invalid Firmware release image metadata"):
         installed.resolve(plugin)
     entry["tag"] = TAG
-    with pytest.raises(subprocess.CalledProcessError):
+    with pytest.raises(ValueError, match="invalid signature"):
         installed.resolve(plugin)
 
 
@@ -104,6 +109,29 @@ def test_missing_metadata_uses_lock_only_for_default_branch_or_legacy_tag(
         assert installed.resolve_if_released(plugin_json) is None
         with pytest.raises(installed.MissingManifest, match=TAG):
             installed.resolve(plugin_json)
+
+
+def test_resolver_requires_gh_only_when_metadata_exists(
+    monkeypatch: pytest.MonkeyPatch, plugin: Path
+) -> None:
+    def absent(url: str, *, timeout: int) -> object:
+        raise HTTPError(url, 404, "not found", HTTPMessage(), None)
+
+    def no_command(_name: str) -> None:
+        return None
+
+    monkeypatch.setattr(installed.shutil, "which", no_command)
+    monkeypatch.setattr(installed, "urlopen", absent)
+    assert installed.resolve_if_released(plugin) is None
+
+    def download(_tag: str, _asset: str) -> bytes:
+        return json.dumps(
+            {"tag": TAG, "image": installed.IMAGE, "digest": DIGEST, "commit": SHA}
+        ).encode("utf-8")
+
+    monkeypatch.setattr(installed, "_download", download)
+    with pytest.raises(ValueError, match="GitHub CLI"):
+        installed.resolve_if_released(plugin)
 
 
 def test_candidate_falls_back_only_to_unchanged_attested_inputs(
@@ -152,6 +180,19 @@ def test_installed_launcher_does_not_fall_back_to_lock(
         launcher.image_pin(tmp_path)
 
 
+def test_candidate_inputs_match_both_publisher_filters() -> None:
+    publisher = (ROOT / candidate.PUBLISHER).read_text(encoding="utf-8")
+    filters = re.findall(r'    paths:\n((?:      - "[^"]+"\n)+)', publisher)
+    assert len(filters) == 2
+    inputs = {
+        "!" + path.removeprefix(":(exclude)") if path.startswith(":(exclude)") else path
+        for path in candidate.INPUTS
+    }
+    for paths in filters:
+        assert set(re.findall(r'- "([^"]+)"', paths)) == inputs
+    assert ".trivyignore" in inputs
+
+
 def test_candidate_attestation_is_after_gates_and_release_is_tag_only() -> None:
     workflows = ROOT / ".github/workflows"
     publisher = (workflows / "publish-firmware-images.yml").read_text(encoding="utf-8")
@@ -172,7 +213,9 @@ def test_candidate_attestation_is_after_gates_and_release_is_tag_only() -> None:
     publish = release[release.index("\n  publish:") :]
     assert "environment: production" in publish
     assert "gh release create" in publish and "--verify-tag" in publish
-    assert publish.index("Attest versioned image") < publish.index("--publish-check")
+    assert publish.index("Attest versioned image") < publish.index("metadata = verify_local(")
+    assert publish.index("metadata = verify_local(") < publish.index("--publish-check")
+    assert "unset GH_TOKEN GITHUB_TOKEN" in publish
     assert publish.index("--publish-check") < publish.index("imagetools create")
     assert publish.index("gh release create") < publish.index("metadata = resolve(")
 

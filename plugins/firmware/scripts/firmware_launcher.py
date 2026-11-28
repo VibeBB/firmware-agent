@@ -462,6 +462,16 @@ def main() -> int:
         return 2
     plugin_root = Path(__file__).resolve().parents[1]
     source = resolve_source(plugin_root)
+    if shutil.which("docker") is None:
+        detail = "docker not found on PATH"
+        if _inside_conversation_container():
+            detail += (
+                " — this appears to be an OpenHands docker conversation "
+                "container, which cannot launch tool containers; set the "
+                "conversation runtime to local (Agent Canvas -> Settings -> "
+                "Application) and start a new conversation"
+            )
+        return _warn_or_die(detail, argv)
     try:
         pin = image_pin(plugin_root)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

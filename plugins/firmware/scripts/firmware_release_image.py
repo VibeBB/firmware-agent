@@ -63,27 +63,43 @@ def _manifest(data: bytes, tag: str) -> ReleaseImage:
     return ReleaseImage(digest, commit)
 
 
-def resolve(plugin_json: Path) -> ReleaseImage:
+def _release_tag(plugin_json: Path) -> str:
     plugin: object = json.loads(plugin_json.read_text(encoding="utf-8"))
     version = cast(dict[str, object], plugin).get("version") if isinstance(plugin, dict) else None
     if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
         raise ValueError("invalid Firmware plugin version")
-    tag = f"v{version}"
+    return f"v{version}"
+
+
+def resolve(plugin_json: Path) -> ReleaseImage:
+    tag = _release_tag(plugin_json)
     try:
         data = _download(tag, MANIFEST)
     except HTTPError as exc:
         if exc.code != 404:
             raise
         raise MissingManifest(tag) from exc
-    gh = shutil.which("gh")
-    if gh is None:
-        raise ValueError("GitHub CLI (gh) is required to verify Firmware release metadata")
-    image = _manifest(data, tag)
     with tempfile.TemporaryDirectory(prefix="firmware-image-") as tmp:
         manifest = Path(tmp) / MANIFEST
         manifest.write_bytes(data)
         bundle = Path(tmp) / BUNDLE
         bundle.write_bytes(_download(tag, BUNDLE))
+        return verify_local(plugin_json, manifest, bundle)
+
+
+def verify_local(plugin_json: Path, manifest: Path, bundle: Path) -> ReleaseImage:
+    tag = _release_tag(plugin_json)
+    with manifest.open("rb") as stream:
+        data = stream.read(MAX_ASSET_BYTES + 1)
+    if not data or len(data) > MAX_ASSET_BYTES:
+        raise ValueError(f"invalid release asset size: {manifest.name}")
+    if not 0 < bundle.stat().st_size <= MAX_ASSET_BYTES:
+        raise ValueError(f"invalid release asset size: {bundle.name}")
+    image = _manifest(data, tag)
+    gh = shutil.which("gh")
+    if gh is None:
+        raise ValueError("GitHub CLI (gh) is required to verify Firmware release metadata")
+    try:
         subprocess.run(
             [
                 gh,
@@ -106,8 +122,13 @@ def resolve(plugin_json: Path) -> ReleaseImage:
             ],
             check=True,
             capture_output=True,
+            encoding="utf-8",
             timeout=120,
         )
+    except subprocess.CalledProcessError as exc:
+        output = "\n".join(part.strip() for part in (exc.stdout, exc.stderr) if part)
+        detail = f": {output}" if output else ""
+        raise ValueError(f"gh attestation verify exited {exc.returncode}{detail}") from exc
     return image
 
 
