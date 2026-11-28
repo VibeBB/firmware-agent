@@ -71,26 +71,9 @@ Shared workflows are canonical across the family; change all 11 copies together 
 
 ## CI/CD
 
-Digest-lock PRs use `scripts/publish_image_pin_pr.sh`: the lock PR's own
-`pull_request` runs are the single CI path (workflow_dispatch runs never
-satisfy required checks). The publisher approves the action_required
-pull_request runs, then polls the authoritative required-check set for up
-to 15 minutes. Non-required
-failures do not block publishing; a concluded required-check failure or a PR
-closed without merge fails the job. A PR merged externally triggers the
-existing post-merge main workflows. If required checks are still pending at
-the deadline, the publisher arms squash auto-merge with branch deletion and
-exits successfully.
-
 SPDX SBOM generation prefers registry pulls, uses runner temporary storage,
 and disables file metadata. The attested SBOM is package-level SPDX 2.3;
 file entries and relationships involving files are omitted to stay below
 16 MiB. The full Syft SBOM is attached to the workflow run as a 90-day
 artifact.
-
-The release bump state machine is script-backed
-(`scripts/release_bump.sh`, covered by
-`tests/test_release_bump.py` with stubbed `gh`/`git`), and the
-publish workflow accepts a `dry_run` dispatch input that rehearses the
-gate chain against a locally loaded image without pushing, attesting, or
-locking.
+Release from a human-created stable tag after the version PR is merged. The publisher attests SHA-tagged candidates after their gates pass; only the approved production release promotes the confirmed digest. Installed plugins verify per-version metadata and development checkouts use existing locks.

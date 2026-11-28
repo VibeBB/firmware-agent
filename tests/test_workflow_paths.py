@@ -71,9 +71,9 @@ def test_publisher_retriggers_for_workflow_changes_and_attests_images() -> None:
         encoding="utf-8"
     )
     assert '".github/workflows/publish-firmware-images.yml"' in text
-    assert '"scripts/update_image_digest_lock.py"' in text
+    assert '".trivyignore"' in text
     assert "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8" in text
-    assert '--attestation "$ATTESTATION_URL"' in text
+    assert "gh pr create" not in text
 
 
 def test_publish_dry_run_skips_only_irreversible_steps() -> None:
@@ -81,14 +81,11 @@ def test_publish_dry_run_skips_only_irreversible_steps() -> None:
         encoding="utf-8"
     )
     assert "      dry_run:\n        description:" in text
-    for name in (
-        "Promote :latest",
-        "Attest tools image provenance",
-        "Attest tools SBOM",
-        "Update digest lock and merge PR",
-    ):
+    for name in ("Attest tools SBOM",):
         step = text.split(f"      - name: {name}\n", 1)[1].split("      - name:", 1)[0]
         assert "if: (inputs.dry_run != true && github.event_name != 'pull_request')" in step, name
+    proof = text.split("      - name: Attest gated tools image provenance\n", 1)[1]
+    assert "github.ref == 'refs/heads/main' && inputs.dry_run != true" in proof
     assert "push: ${{ (inputs.dry_run != true && github.event_name != 'pull_request') }}" in text
     # `load:` must evaluate to a real boolean on every event — `inputs.dry_run`
     # is empty on push, and build-push-action rejects a non-Core-Schema value.

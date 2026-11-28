@@ -71,6 +71,10 @@ def _check_consistent(versions: dict[str, str]) -> str:
     return current
 
 
+def current_version(root: Path) -> str:
+    return _check_consistent(_read_versions(root))
+
+
 def _parse(version: str) -> tuple[int, int, int]:
     m = SEMVER_RE.match(version)
     if m is None:
@@ -133,8 +137,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         current = _check_consistent(_read_versions(root))
-        if args.set_version:
-            new = args.set_version.lstrip("v")
+        if args.set_version is not None:
+            new = args.set_version.removeprefix("v")
             if not SEMVER_RE.match(new):
                 raise BumpError(f"--set '{new}' is not X.Y.Z")
             if not _gt(new, current):

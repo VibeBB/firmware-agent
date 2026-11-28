@@ -9,7 +9,6 @@ on:
       - "GHCR tag retention"
       - "Container hardening audit"
       - "Dependency update check"
-      - "Digest lock PR sweep"
       - "Locked image check"
       - "PR branch cleanup"
       - "Publish firmware images"
