@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 _SKILL_FILES = [
     "plugins/firmware/skills/firmware-contract/SKILL.md",
@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         current = _check_consistent(_read_versions(root))
         if args.set_version is not None:
             new = args.set_version.removeprefix("v")
-            if not SEMVER_RE.match(new):
+            if not SEMVER_RE.fullmatch(new):
                 raise BumpError(f"--set '{new}' is not X.Y.Z")
             if not _gt(new, current):
                 raise BumpError(f"--set '{new}' must be greater than current '{current}'")
