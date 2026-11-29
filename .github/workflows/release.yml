@@ -265,6 +265,25 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
             --title "firmware $GITHUB_REF_NAME" dist/*.zip dist/firmware-tools-image.json \
             dist/firmware-tools-image.bundle.jsonl dist/firmware-zips.bundle.jsonl
+
+  promote_latest:
+    name: Verify published Release and promote latest
+    needs: [validate, publish]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+          disable-telemetry: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          persist-credentials: false
       - name: Verify the published image metadata as an installed plugin
         env:
           IMAGE: ${{ needs.validate.outputs.image }}
@@ -283,9 +302,16 @@ jobs:
           PY
       - name: Promote latest only after the published Release verifies
         env:
+          GH_TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.validate.outputs.image }}
         run: |
           set -euo pipefail
+          latest_tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest_tag" != "$GITHUB_REF_NAME" ]]; then
+            echo "Not the current latest GitHub Release; leaving the registry alias unchanged."
+            exit 0
+          fi
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           ref="${IMAGE%@*}:latest"
           docker buildx imagetools create --prefer-index=false --tag "$ref" "$IMAGE"
           test "$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')" = "${IMAGE##*@}"

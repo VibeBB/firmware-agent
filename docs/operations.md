@@ -27,9 +27,16 @@ also requires the signed source commit to match its local HEAD. A partial upload
 malformed metadata, failed signature, or network error stops execution
 rather than falling back. Neither path resolves a mutable `:latest` tag.
 
-If the post-publish check fails, do not rerun the write job: it refuses to
-modify the existing Release. With a recent `gh` and a local checkout of the
-published tag, rerun the same verifier without changing GitHub or GHCR:
+The release job publishes the immutable version tag and signed GitHub Release.
+A separate protected job verifies the public metadata before moving `:latest`.
+If verification or promotion fails, use **Re-run failed jobs** on that run
+(or rerun **Verify published Release and promote latest** only). Approve its
+`production` deployment if prompted. Do not rerun successful publication:
+it refuses to modify the existing Release. A retry will not move `:latest`
+back to an older tag once GitHub designates a newer Release as latest.
+
+With a recent `gh` and a local checkout of the published tag, you can also
+diagnose verification without changing GitHub or GHCR:
 
 ```bash
 PYTHONPATH=plugins/firmware/scripts python3 - <<'PY'
