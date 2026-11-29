@@ -307,8 +307,7 @@ esac
 
     git("commit", "--allow-empty", "-qm", "different commit")
     moved_sha = git("rev-parse", "HEAD")
-    git("fetch", "-q", "./remote.git", sha)
-    git("--git-dir=remote.git", "fetch", "-q", "..", moved_sha)
+    git("--git-dir=remote.git", "fetch", "-q", str(tmp_path), moved_sha)
     git("--git-dir=remote.git", "update-ref", f"refs/tags/{TAG}", moved_sha)
     git("reset", "--keep", sha)
     result = run("[[]]")
