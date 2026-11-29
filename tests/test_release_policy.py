@@ -166,7 +166,7 @@ def test_checkout_uses_lock_until_publication_and_rejects_a_different_release_co
     published = False
 
     def absent(url: str, *, timeout: int) -> object:
-        if url.endswith(installed.VERIFIER_PATH) or (published and "/releases/tags/" in url):
+        if published and "/releases/tags/" in url:
             return nullcontext()
         raise HTTPError(url, 404, "not found", HTTPMessage(), None)
 
