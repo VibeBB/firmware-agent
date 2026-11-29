@@ -180,7 +180,11 @@ def test_checkout_uses_lock_until_publication_and_rejects_a_different_release_co
     published = True
     with pytest.raises(installed.MissingManifest, match=TAG):
         installed.resolve_checkout(plugin, tmp_path)
-    monkeypatch.setattr(installed, "resolve", lambda _: installed.ReleaseImage(DIGEST, SHA))
+
+    def wrong_commit(_path: Path, *, cache: Path | None = None) -> installed.ReleaseImage:
+        return installed.ReleaseImage(DIGEST, SHA)
+
+    monkeypatch.setattr(installed, "resolve", wrong_commit)
     with pytest.raises(ValueError, match="does not match checkout commit"):
         installed.resolve_checkout(plugin, tmp_path)
 
@@ -221,7 +225,7 @@ def test_installed_launcher_does_not_fall_back_to_lock(
         json.dumps({"image": installed.IMAGE, "digest": DIGEST}), encoding="utf-8"
     )
 
-    def unavailable(_path: Path) -> installed.ReleaseImage:
+    def unavailable(_path: Path, *, cache: Path | None = None) -> installed.ReleaseImage:
         raise ValueError("unverified image")
 
     monkeypatch.delenv("FIRMWARE_TOOLS_IMAGE", raising=False)

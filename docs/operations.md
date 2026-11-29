@@ -27,6 +27,13 @@ also requires the signed source commit to match its local HEAD. A partial upload
 malformed metadata, failed signature, or network error stops execution
 rather than falling back. Neither path resolves a mutable `:latest` tag.
 
+Run the plugin launcher's `prewarm` command with Docker, network access, and
+a GitHub CLI that provides `gh attestation trusted-root`. It verifies the Release
+assets and pulls the immutable digest. Later commands can verify the cached
+signed assets with the cached GitHub trust roots and use the local image offline.
+Keep `gh` installed. To fetch and verify fresh metadata, remove the version's
+archive under `~/.cache/vibebb/verified-releases/VibeBB/firmware-agent/` and run `prewarm` online. A bad cache fails closed.
+
 The release job publishes the immutable version tag and signed GitHub Release.
 A separate protected job verifies the public metadata before moving `:latest`.
 If verification or promotion fails, use **Re-run failed jobs** on that run
