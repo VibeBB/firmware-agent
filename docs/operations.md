@@ -2,6 +2,10 @@
 
 ## Release process
 
+Set up the `production` environment with at least one required reviewer,
+administrator bypass disabled, and exactly one deployment policy: tag
+`v*` (no branch policies).
+
 1. Check that `git ls-remote --exit-code --tags origin refs/tags/vX.Y.Z` returns
    status 2 (no matching tag), then merge the version update through a PR.
 2. Wait for the main-branch publisher to pass all image gates and attest the
