@@ -129,6 +129,24 @@ def test_missing_metadata_uses_lock_only_for_default_branch_or_legacy_tag(
             installed.resolve(plugin_json)
 
 
+def test_legacy_lock_fallback_does_not_depend_on_release_api_quota(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plugin_json = tmp_path / "plugin.json"
+    plugin_json.write_text('{"version":"1.2.3"}', encoding="utf-8")
+
+    def urlopen(url: str, *, timeout: int) -> object:
+        if url.startswith("https://api.github.com/"):
+            raise HTTPError(url, 403, "API rate limit exceeded", HTTPMessage(), None)
+        raise HTTPError(url, 404, "Not Found", HTTPMessage(), None)
+
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(installed, "urlopen", urlopen)
+    assert installed.resolve_if_released(plugin_json) is None
+    with pytest.raises(HTTPError, match="API rate limit exceeded"):
+        installed.resolve_if_released(plugin_json, allow_legacy=False)
+
+
 def test_resolver_requires_gh_only_when_metadata_exists(
     monkeypatch: pytest.MonkeyPatch, plugin: Path
 ) -> None:
