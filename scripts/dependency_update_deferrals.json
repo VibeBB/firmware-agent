@@ -12,7 +12,7 @@
       "name": "*",
       "latest": "3.15",
       "review_by": "2027-01-08",
-      "reason": "Latest stable is 3.15, but the sdk-check group's openhands-sdk->litellm->fastuuid chain pins fastuuid 0.14.0 (sdist only, no cp315 wheel) and its bundled PyO3 fails to build on 3.15. pydantic-core has shipped cp315 wheels as of 2.50.1, so fastuuid is the sole blocker - re-check when fastuuid publishes a 3.15-capable release."
+      "reason": "Latest stable is 3.15, but the sdk-check group is not Python-3.15-ready: the openhands-sdk->litellm->fastuuid chain still lacks a cp315-capable fastuuid release, and litellm 1.108.21 also declares Requires-Python <3.15. Re-check when both constraints clear, then promote per the canary policy in docs/operations.md."
     },
     {
       "surface": "bundled",

@@ -344,3 +344,9 @@ bundles npm 11.17.0, which still vendors undici 6.26.0 (only the
 latest npm release — 12.2.2 — vendors the fixed 6.29.1, which is what
 `check_bundled_undici` tracks). Full changelog review:
 `docs/research/sdk-v1.62.0-feature-evaluation.md`.
+
+- 2026-11-29: Dependency sweep. sdk/tools `==1.63.1` -> `==1.64.1`, uv `==0.13.9`
+  -> `==0.13.10`, zizmor `1.32.0` -> `1.33.1`, codeql-action v4.39.5,
+  anchore/sbom-action v0.24.4 where used. Repo-specific updates: no repo-specific candidate beyond the family sweep.
+  Full changelog review:
+  [SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md).
