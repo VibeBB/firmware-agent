@@ -243,7 +243,7 @@ jobs:
           CANDIDATE_SOURCE: ${{ needs.validate.outputs.source }}
           IMAGE: ${{ needs.validate.outputs.image }}
         run: bash scripts/validate_release.sh --publish-check
-      - name: Promote the exact verified image and publish the Release
+      - name: Publish the versioned image and signed Release
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.validate.outputs.image }}
@@ -253,10 +253,8 @@ jobs:
           package=${IMAGE%@*}
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker buildx imagetools create --prefer-index=false \
-            --tag "$package:$GITHUB_REF_NAME" --tag "$package:latest" "$IMAGE"
-          for ref in "$package:$GITHUB_REF_NAME" "$package:latest"; do
-            test "$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')" = "$digest"
-          done
+            --tag "$package:$GITHUB_REF_NAME" "$IMAGE"
+          test "$(docker buildx imagetools inspect "$package:$GITHUB_REF_NAME" --format '{{.Manifest.Digest}}')" = "$digest"
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
             --title "firmware $GITHUB_REF_NAME" dist/*.zip dist/firmware-tools-image.json \
             dist/firmware-tools-image.bundle.jsonl dist/firmware-zips.bundle.jsonl
@@ -276,3 +274,11 @@ jobs:
           if f"{IMAGE}@{metadata.digest}" != os.environ["IMAGE"] or metadata.commit != os.environ["RELEASE_SHA"]:
               raise SystemExit("published image metadata does not match the exact release candidate")
           PY
+      - name: Promote latest only after the published Release verifies
+        env:
+          IMAGE: ${{ needs.validate.outputs.image }}
+        run: |
+          set -euo pipefail
+          ref="${IMAGE%@*}:latest"
+          docker buildx imagetools create --prefer-index=false --tag "$ref" "$IMAGE"
+          test "$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')" = "${IMAGE##*@}"

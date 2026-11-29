@@ -221,6 +221,7 @@ def test_candidate_attestation_is_after_gates_and_release_is_tag_only() -> None:
     assert "unset GH_TOKEN GITHUB_TOKEN" in publish
     assert publish.index("--publish-check") < publish.index("imagetools create")
     assert publish.index("gh release create") < publish.index("metadata = resolve(")
+    assert publish.index("metadata = resolve(") < publish.index(':latest"')
 
 
 def test_production_policy_refuses_draft_on_later_api_page(tmp_path: Path) -> None:
@@ -300,7 +301,10 @@ esac
     assert "Cannot confirm there is no existing Release" in output
 
     git("commit", "--allow-empty", "-qm", "different commit")
-    git("push", "-q", "--force", "origin", f"HEAD:refs/tags/{TAG}")
+    moved_sha = git("rev-parse", "HEAD")
+    git("fetch", "-q", "./remote.git", sha)
+    git("--git-dir=remote.git", "fetch", "-q", "..", moved_sha)
+    git("--git-dir=remote.git", "update-ref", f"refs/tags/{TAG}", moved_sha)
     git("reset", "--keep", sha)
     result = run("[[]]")
     assert result.returncode != 0
