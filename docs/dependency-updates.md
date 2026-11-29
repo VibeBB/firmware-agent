@@ -47,6 +47,15 @@ The Docker-base checker handles Ubuntu release tags generically and selects
 the latest `xx.04` tag. Its tests cover the digest-pinned `26.04` base; no
 version-specific checker target is needed when the Ubuntu LTS tag changes.
 
+## 2026-11-29 update (sdk 1.64.1, uv 0.13.10, zizmor 1.33.1, codeql v4.39.5)
+
+sdk/tools `==1.63.1` -> `==1.64.1`, uv `==0.13.9` -> `==0.13.10`,
+zizmor `1.32.0` -> `1.33.1`, codeql-action v4.39.4 -> v4.39.5,
+anchore/sbom-action v0.24.3 -> v0.24.4 where used. Python lockfiles were
+regenerated with current transitive versions. Repo-specific updates: no repo-specific candidate beyond the family sweep.
+Full changelog review:
+[SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md).
+
 ## 2026-11-21 update (sdk 1.63.1, uv 0.13.9, actions v5.0.1/v2.6.0/v4.39.4/v2.23.0/v10.4.0)
 
 | Component | From -> to | Changelog review decision |
