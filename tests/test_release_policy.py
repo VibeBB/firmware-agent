@@ -141,6 +141,30 @@ def test_resolver_requires_gh_only_when_metadata_exists(
         installed.resolve_if_released(plugin)
 
 
+def test_explicit_tag_checkout_requires_metadata_but_same_commit_branch_does_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, plugin: Path
+) -> None:
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
+            cwd=tmp_path,
+            capture_output=True,
+            check=True,
+        )
+
+    def absent(url: str, *, timeout: int) -> object:
+        raise HTTPError(url, 404, "not found", HTTPMessage(), None)
+
+    monkeypatch.setattr(installed, "urlopen", absent)
+    git("init", "-q")
+    git("commit", "--allow-empty", "-qm", "release")
+    git("tag", TAG)
+    assert installed.resolve_checkout(plugin, tmp_path) is None
+    git("checkout", "--detach", TAG)
+    with pytest.raises(installed.MissingManifest, match=TAG):
+        installed.resolve_checkout(plugin, tmp_path)
+
+
 def test_candidate_falls_back_only_to_unchanged_attested_inputs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
