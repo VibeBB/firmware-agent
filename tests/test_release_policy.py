@@ -88,21 +88,24 @@ def test_rejects_invalid_release_asset_and_bad_signature(
         installed.resolve(plugin)
 
 
-@pytest.mark.parametrize("tag_requires_metadata", [True, False])
+@pytest.mark.parametrize("modern_tag,published", [(True, True), (True, False), (False, True)])
 def test_missing_metadata_uses_lock_only_for_default_branch_or_legacy_tag(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tag_requires_metadata: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, modern_tag: bool, published: bool
 ) -> None:
     plugin_json = tmp_path / "plugin.json"
     plugin_json.write_text('{"version":"1.2.3"}', encoding="utf-8")
 
     def urlopen(url: str, *, timeout: int) -> object:
         marker = f"https://raw.githubusercontent.com/{installed.REPOSITORY}/refs/tags/{TAG}"
-        if tag_requires_metadata and url == f"{marker}/{installed.VERIFIER_PATH}":
+        release = f"https://api.github.com/repos/{installed.REPOSITORY}/releases/tags/{TAG}"
+        if (modern_tag and url == f"{marker}/{installed.VERIFIER_PATH}") or (
+            published and url == release
+        ):
             return nullcontext()
         raise HTTPError(url, 404, "not found", HTTPMessage(), None)
 
     monkeypatch.setattr(installed, "urlopen", urlopen)
-    if tag_requires_metadata:
+    if modern_tag and published:
         with pytest.raises(installed.MissingManifest, match=TAG):
             installed.resolve_if_released(plugin_json)
     else:

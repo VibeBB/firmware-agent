@@ -15,11 +15,11 @@
    fallback for tags that require versioned metadata.
 
 Default-branch installs and legacy releases can use the checked-in lock
-only when GitHub returns 404 for both release assets and the verifier does
-not exist at that version tag. A tag containing the verifier requires both
-assets, even before publication. A partial upload, malformed metadata,
-failed signature, or network error stops execution rather than falling
-back. Neither path resolves a mutable `:latest` tag.
+when both assets are absent and the version tag either lacks the verifier
+or has no public Release yet. Once a public Release exists for a tag
+containing the verifier, both assets are required. A partial upload,
+malformed metadata, failed signature, or network error stops execution
+rather than falling back. Neither path resolves a mutable `:latest` tag.
 
 If the post-publish check fails, do not rerun the write job: it refuses to
 modify the existing Release. With a recent `gh` and a local checkout of the
