@@ -60,3 +60,10 @@ ESP32-S3 Series Datasheet and Technical Reference Manual).
 `plugins/firmware/hooks/scripts/safety_rail.py` and
 `protect_generated.py` are adapted from `VibeBB/UX-creator-agent`
 (BSD-3-Clause, same copyright holder).
+
+## Workflow security lint tools
+
+- zizmor 1.33.1: MIT; downloaded as the pinned PyPI wheel by workflow lint and
+  run unmodified against `.github/workflows`.
+- actionlint 1.7.12: MIT; downloaded as the pinned release tarball by workflow
+  lint and run unmodified against `.github/workflows`.
