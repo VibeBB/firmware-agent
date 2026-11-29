@@ -84,6 +84,10 @@ def test_rejects_invalid_release_asset_and_bad_signature(
     with pytest.raises(ValueError, match="invalid Firmware release image metadata"):
         installed.resolve(plugin)
     entry["tag"] = TAG
+    entry["unexpected"] = "field"
+    with pytest.raises(ValueError, match="invalid"):
+        installed.resolve(plugin)
+    del entry["unexpected"]
     with pytest.raises(ValueError, match="invalid signature"):
         installed.resolve(plugin)
 

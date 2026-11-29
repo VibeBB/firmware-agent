@@ -52,7 +52,8 @@ def _manifest(data: bytes, tag: str) -> ReleaseImage:
     digest = entry.get("digest")
     commit = entry.get("commit")
     if (
-        entry.get("tag") != tag
+        entry.keys() != {"tag", "image", "digest", "commit"}
+        or entry.get("tag") != tag
         or entry.get("image") != IMAGE
         or not isinstance(digest, str)
         or not DIGEST_RE.fullmatch(digest)
