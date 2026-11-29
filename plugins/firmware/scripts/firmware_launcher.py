@@ -41,7 +41,13 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import firmware_release_image  # noqa: E402
 
 _MODULES = {"mcp_server": "firmware.mcp_server"}
 _CONTAINER_SRC = "/plugin-src"
@@ -65,6 +71,7 @@ _PUBLISH_FILE = ".github/workflows/publish-firmware-images.yml"
 
 
 class ImagePin(TypedDict):
+    release_verified: NotRequired[bool]
     ref: str
     image: str | None
     digest: str | None
@@ -151,6 +158,25 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
     explicit = os.environ.get("FIRMWARE_TOOLS_IMAGE")
     if explicit:
         return {"ref": explicit, "image": None, "digest": None, "attestation": None}
+    plugin_json = plugin_root / ".plugin/plugin.json"
+    repo_root = plugin_root.parent.parent
+    development = (repo_root / ".git").exists() and (
+        repo_root / "docker/firmware-tools.Dockerfile"
+    ).is_file()
+    if plugin_json.is_file():
+        image = (
+            firmware_release_image.resolve_checkout(plugin_json, repo_root)
+            if development
+            else firmware_release_image.resolve_if_released(plugin_json)
+        )
+        if image is not None:
+            return {
+                "ref": f"{firmware_release_image.IMAGE}@{image.digest}",
+                "image": firmware_release_image.IMAGE,
+                "digest": image.digest,
+                "attestation": None,
+                "release_verified": True,
+            }
     pin = _lock_entry_ref(plugin_root / "tools-image.json", None)
     if pin:
         return pin
@@ -211,6 +237,8 @@ def _run_timed(
 
 
 def _verify_attestation(pin: ImagePin, *, override: bool) -> None:
+    if pin.get("release_verified", False):
+        return
     mode = _attestation_mode()
     if mode == "off":
         return
@@ -438,7 +466,20 @@ def main() -> int:
         return 2
     plugin_root = Path(__file__).resolve().parents[1]
     source = resolve_source(plugin_root)
-    pin = image_pin(plugin_root)
+    if shutil.which("docker") is None:
+        detail = "docker not found on PATH"
+        if _inside_conversation_container():
+            detail += (
+                " — this appears to be an OpenHands docker conversation "
+                "container, which cannot launch tool containers; set the "
+                "conversation runtime to local (Agent Canvas -> Settings -> "
+                "Application) and start a new conversation"
+            )
+        return _warn_or_die(detail, argv)
+    try:
+        pin = image_pin(plugin_root)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return _warn_or_die(f"cannot verify release image metadata: {exc}", argv)
     ref = pin["ref"] if pin is not None else None
     if ref is None:
         return _no_image(argv)

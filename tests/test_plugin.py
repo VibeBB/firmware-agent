@@ -172,8 +172,12 @@ def test_report_status_lists_failures(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("warn", "code"), [(False, 1), (True, 0)])
 def test_launcher_without_pinned_image_fails_closed(tmp_path: Path, warn: bool, code: int) -> None:
-    plugin_root = tmp_path / "isolated" / "plugins" / "firmware"
+    checkout = tmp_path / "isolated"
+    plugin_root = checkout / "plugins" / "firmware"
     shutil.copytree(PLUGIN, plugin_root)
+    subprocess.run(["git", "init", "--quiet"], cwd=checkout, check=True)
+    (checkout / "docker").mkdir()
+    (checkout / "docker/firmware-tools.Dockerfile").touch()
     (plugin_root / "tools-image.json").write_text(
         json.dumps(
             {

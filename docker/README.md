@@ -10,15 +10,14 @@ docker build -f docker/firmware-tools.Dockerfile -t firmware-tools:dev .
 docker run --rm --network none firmware-tools:dev python -m firmware doctor
 ```
 
-The image is published as `ghcr.io/vibebb/firmware-tools` with a commit-scoped
-`-tools` tag and `latest`. `docker/image-digests.json` is the repository lock;
-the publish workflow opens a bot PR to update it and the plugin-local
-`plugins/firmware/tools-image.json` pin. The repository lock starts unpinned;
-the plugin pin is created by the first successful publish. Neither should be
-filled with a locally built image digest.
+The publisher builds `ghcr.io/vibebb/firmware-tools` candidates with
+commit-scoped `-tools` tags. The approved release workflow promotes the
+verified digest and signs the versioned metadata. The checked-in repository
+lock and plugin-local pin are not rewritten by the publisher.
 
-The launcher resolves `FIRMWARE_TOOLS_IMAGE`, then
-`plugins/firmware/tools-image.json`, then the repository lock. PlatformIO
+The launcher accepts `FIRMWARE_TOOLS_IMAGE` as an explicit override. Otherwise,
+it verifies release metadata for published installs and uses the checked-in pin
+for development and eligible legacy installs. PlatformIO
 packages are warmed at build time, so the CI gate and debug smoke commands run
 inside the image with network access disabled. Tool versions and their probe
 commands are recorded by `scripts/measure_image_tools.py`.

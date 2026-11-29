@@ -40,3 +40,11 @@ attestation, missing `gh`, or failed `gh auth status`; once verification
 starts, failure or timeout prevents the pull. `require` makes skip conditions
 errors, while `off` never verifies. Ordinary invocations do not re-verify a
 locally present image, and `--warn` doctor paths never verify.
+
+## Versioned installs
+
+The Release image manifest is a separate verification boundary from the
+optional development-lock check above. With published metadata present,
+the host launcher requires GitHub CLI with `gh attestation verify` and
+verifies the signed bundle before selecting the image, even if it is
+already local. See [Operations](../operations.md#release-process).
