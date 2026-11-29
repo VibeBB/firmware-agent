@@ -64,6 +64,6 @@ copies together and update `EXPECTED` in
 
 ## Release
 
-Digest-lock PRs use `scripts/publish_image_pin_pr.sh`; the release bump
-state machine is `scripts/release_bump.sh` with stubbed-`gh` tests.
-See [operations.md](operations.md).
+Update the version files in a pull request using `scripts/bump_version.py`.
+After the PR merges, a maintainer creates the matching unsigned version tag.
+See [operations.md](operations.md) for the gated image and release workflow.

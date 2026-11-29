@@ -3,6 +3,9 @@
 **Status:** Accepted
 **Date:** 2026-09-30
 
+This ADR records the original publishing design. For current release and
+development-lock procedures, see [Operations](../operations.md).
+
 ## Context
 
 The CI end-to-end gates need the pinned PlatformIO, compiler, cppcheck, QEMU,
