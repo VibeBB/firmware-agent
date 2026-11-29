@@ -234,18 +234,6 @@ docker buildx build --load \
 
 CI and image-publishing jobs use `step-security/harden-runner` in audit-only mode. It observes network egress without blocking requests; per-run insights are available in the GitHub Actions job summary.
 
-The lock pull request's own `pull_request` runs are the single CI path:
-`workflow_dispatch` runs never satisfy required checks, and dispatching
-`ci.yml` on the lock branch duplicated a ~12-minute e2e build on the same
-head SHA. The publisher approves the action_required pull_request runs,
-then polls the authoritative required-check set for up to 15 minutes.
-Non-required failures do not block publishing; a concluded required-check
-failure or a PR closed without merge fails the job. A PR merged externally
-triggers the existing post-merge main workflows without waiting for their
-results. If required checks remain pending at the deadline, the publisher
-arms squash auto-merge with branch deletion and exits successfully so
-branch protection can complete the merge.
-
 `dependency-review.yml` additionally requires the repository's
 Dependency graph setting (Settings → Advanced Security); the action
 fails with "Dependency review is not supported on this repository" when
