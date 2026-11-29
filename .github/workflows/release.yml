@@ -223,6 +223,13 @@ jobs:
         run: |
           cp "$IMAGE_BUNDLE" dist/firmware-tools-image.bundle.jsonl
           cp "$ZIP_BUNDLE" dist/firmware-zips.bundle.jsonl
+          for zip in dist/*.zip; do
+            gh attestation verify "$zip" --bundle "dist/firmware-zips.bundle.jsonl" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$RELEASE_SHA" \
+              --signer-digest "$RELEASE_SHA" --deny-self-hosted-runners
+          done
           PYTHONPATH=plugins/firmware/scripts python3 - <<'PY'
           import os
           from pathlib import Path

@@ -222,6 +222,7 @@ def test_candidate_attestation_is_after_gates_and_release_is_tag_only() -> None:
     assert "gh release create" in publish and "--verify-tag" in publish
     assert publish.index("Attest versioned image") < publish.index("metadata = verify_local(")
     assert publish.index("metadata = verify_local(") < publish.index("--publish-check")
+    assert publish.index('gh attestation verify "$zip"') < publish.index("gh release create")
     assert "unset GH_TOKEN GITHUB_TOKEN" in publish
     assert publish.index("--publish-check") < publish.index("imagetools create")
     assert publish.index("gh release create") < publish.index("metadata = resolve(")
