@@ -97,8 +97,8 @@ Three layers were adopted after a comparative evaluation of Lynis,
   gated (`exit-code 1`), with SARIF uploaded to code scanning
   (`category: trivy-firmware-tools`) and a full JSON report as an
   artifact. Only the immutable `<sha>-tools` tag is pushed at build
-  time. Only the tag workflow promotes `:latest`, after every gate and
-  production approval. The action is SHA-pinned and `version:` is explicit — the
+  time. Only the tag workflow promotes `:latest`, after the signed Release
+  is published and its image metadata verified. The action is SHA-pinned and `version:` is explicit — the
   March 2026 Trivy supply-chain compromise made both non-negotiable.
 - **Weekly audit** (`container-audit.yml`, Mondays 03:52 UTC): pulls the
   pinned digest from `docker/image-digests.json`, re-scans with a fresh
