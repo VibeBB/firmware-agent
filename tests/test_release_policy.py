@@ -243,6 +243,8 @@ def test_production_policy_refuses_draft_on_later_api_page(tmp_path: Path) -> No
     sha = git("rev-parse", "HEAD")
     git("update-ref", "refs/remotes/origin/main", sha)
     git("update-ref", f"refs/tags/{TAG}", sha)
+    git("clone", "-q", "--bare", ".", "remote.git")
+    git("remote", "add", "origin", str(tmp_path / "remote.git"))
     event = tmp_path / "event.json"
     event.write_text('{"deleted":false}', encoding="utf-8")
     gh = tmp_path / "gh"
@@ -296,3 +298,10 @@ esac
     assert result.returncode != 0
     output = result.stdout + result.stderr
     assert "Cannot confirm there is no existing Release" in output
+
+    git("commit", "--allow-empty", "-qm", "different commit")
+    git("push", "-q", "--force", "origin", f"HEAD:refs/tags/{TAG}")
+    git("reset", "--keep", sha)
+    result = run("[[]]")
+    assert result.returncode != 0
+    assert "Remote tag and checkout must resolve to the same commit" in result.stdout
