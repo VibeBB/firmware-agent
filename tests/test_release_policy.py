@@ -39,6 +39,17 @@ def plugin(tmp_path: Path) -> Path:
     return path
 
 
+def test_version_bump_refuses_leading_zero() -> None:
+    result = subprocess.run(
+        [sys.executable, "scripts/bump_version.py", "--set", "999.02.0", "--dry-run"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "not X.Y.Z" in result.stderr
+
+
 def test_metadata_verification_binds_workflow_tag_and_commit(
     monkeypatch: pytest.MonkeyPatch, plugin: Path, tmp_path: Path
 ) -> None:
