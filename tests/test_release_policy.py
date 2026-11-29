@@ -152,7 +152,7 @@ def test_resolver_requires_gh_only_when_metadata_exists(
         installed.resolve_if_released(plugin)
 
 
-def test_explicit_tag_checkout_requires_metadata_but_same_commit_branch_does_not(
+def test_checkout_uses_lock_until_publication_and_rejects_a_different_release_commit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, plugin: Path
 ) -> None:
     def git(*args: str) -> None:
@@ -163,7 +163,11 @@ def test_explicit_tag_checkout_requires_metadata_but_same_commit_branch_does_not
             check=True,
         )
 
+    published = False
+
     def absent(url: str, *, timeout: int) -> object:
+        if url.endswith(installed.VERIFIER_PATH) or (published and "/releases/tags/" in url):
+            return nullcontext()
         raise HTTPError(url, 404, "not found", HTTPMessage(), None)
 
     monkeypatch.setattr(installed, "urlopen", absent)
@@ -172,7 +176,12 @@ def test_explicit_tag_checkout_requires_metadata_but_same_commit_branch_does_not
     git("tag", TAG)
     assert installed.resolve_checkout(plugin, tmp_path) is None
     git("checkout", "--detach", TAG)
+    assert installed.resolve_checkout(plugin, tmp_path) is None
+    published = True
     with pytest.raises(installed.MissingManifest, match=TAG):
+        installed.resolve_checkout(plugin, tmp_path)
+    monkeypatch.setattr(installed, "resolve", lambda _: installed.ReleaseImage(DIGEST, SHA))
+    with pytest.raises(ValueError, match="does not match checkout commit"):
         installed.resolve_checkout(plugin, tmp_path)
 
 

@@ -18,10 +18,12 @@ administrator bypass disabled, and exactly one deployment policy: tag
    resolve the immutable `firmware-tools` digest. The development lock is not a
    fallback for tags that require versioned metadata.
 
-Default-branch installs and legacy releases can use the checked-in lock
+Default-branch installs, exact tag checkouts awaiting publication, and
+legacy releases can use the checked-in lock
 when both assets are absent and the version tag either lacks the verifier
 or has no public Release yet. Once a public Release exists for a tag
-containing the verifier, both assets are required. A partial upload,
+containing the verifier, both assets are required. An exact tag checkout
+also requires the signed source commit to match its local HEAD. A partial upload,
 malformed metadata, failed signature, or network error stops execution
 rather than falling back. Neither path resolves a mutable `:latest` tag.
 
