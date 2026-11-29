@@ -336,4 +336,4 @@ esac
     git("reset", "--keep", sha)
     result = run("[[]]")
     assert result.returncode != 0
-    assert "Remote tag and checkout must resolve to the same commit" in result.stdout
+    assert "Remote tag and checkout must resolve to the same commit" in result.stderr
