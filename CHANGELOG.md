@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.2.0 — unreleased
+## 1.2.1 — unreleased
+
+- Update OpenHands SDK/tools to 1.65.0 and refresh locked transitive
+  dependencies.
+
+## 1.2.0
 
 - Records move to VRP v2 (ADR-0012): hash-chained logs, grounded
   impressions with facets and claims, near-duplicate and dispute re-raise
