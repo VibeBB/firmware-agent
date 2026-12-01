@@ -260,6 +260,12 @@ RUN test -x /opt/emsdk/upstream/emscripten/emcc \
 ARG UNDICI_VERSION=6.29.1
 # sha256 of https://registry.npmjs.org/undici/-/undici-6.29.1.tgz
 ARG UNDICI_SHA256=29c4b8e0b2d86cb8795571c1959012ce057a14ecfd34858335f47c31e770a04f
+# Emscripten tooling in the emsdk stage vendors cross-spawn 7.0.6
+# (CVE-2026-137199); patched in place below from a sha256-verified registry
+# tarball until the emsdk stage rebases onto a fixed version.
+ARG CROSS_SPAWN_VERSION=7.1.0
+# sha256 of https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.0.tgz
+ARG CROSS_SPAWN_SHA256=45f2ecc5c1000c8043132b2b69fede0148a67d90ff07ce3eac8da7c74c2d3aa2
 RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
         test -d "$npm_root/undici" \
         && curl --fail --location --silent --show-error \
@@ -272,7 +278,21 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
         && tar -xzf /tmp/undici.tgz -C "${npm_root}/undici" --strip-components=1 \
         && rm -f /tmp/undici.tgz \
         && grep -F "\"version\": \"${UNDICI_VERSION}\"" "${npm_root}/undici/package.json"; \
-    done
+    done \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/cross-spawn.tgz \
+        "https://registry.npmjs.org/cross-spawn/-/cross-spawn-${CROSS_SPAWN_VERSION}.tgz" \
+    && echo "${CROSS_SPAWN_SHA256}  /tmp/cross-spawn.tgz" | sha256sum --check \
+    && find /opt/emsdk -type d -name cross-spawn > /tmp/cross-spawn.list \
+    && test -s /tmp/cross-spawn.list \
+    && while IFS= read -r target; do \
+        rm -rf "${target}" \
+        && mkdir -p "${target}" \
+        && tar -xzf /tmp/cross-spawn.tgz -C "${target}" --strip-components=1 \
+        && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json"; \
+    done < /tmp/cross-spawn.list \
+    && rm -f /tmp/cross-spawn.tgz /tmp/cross-spawn.list
 
 # cppcheck (static analysis gate tool) from the checksum-pinned Debian sid
 # .deb: the sid pin reaches upstream 2.22 while the resolute apt channel is
