@@ -1226,7 +1226,7 @@ wheels = [
 
 [[package]]
 name = "firmware-agent"
-version = "1.2.1"
+version = "1.2.2"
 source = { editable = "." }
 default-groups = ["dev", "sdk-check"]
 dependencies = [
