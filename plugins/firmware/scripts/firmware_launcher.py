@@ -395,6 +395,7 @@ def docker_argv(image: str, source: Path | None, inner_argv: list[str]) -> list[
         "docker",
         "run",
         "--rm",
+        "--init",
         "-i",
         "--network",
         "none",
