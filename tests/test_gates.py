@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from firmware import service
+from firmware._envelope import write_envelope
 from firmware.gates import GateReport, run_gates
 
 from .conftest import read_json, write_json
@@ -236,3 +237,14 @@ def test_circuit_provenance_missing_or_foreign_fails_closed(kettle: Path) -> Non
     report = _static(kettle)
     assert _status(report)["fw.circuit_provenance"] == "fail"
     assert _detail(report, "fw.circuit_provenance").startswith("unknown:")
+
+
+def test_gate_checks_provenance_in_selected_workspace(
+    kettle: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
+    selected = kettle.parent
+    artifact = selected / "circuit/smart-kettle.firmware.json"
+    write_envelope(artifact, "circuit", [kettle], selected)
+    report = run_gates(kettle, selected / "fw-reports", full=False, root=selected)
+    assert _status(report)["fw.circuit_provenance"] == "pass"

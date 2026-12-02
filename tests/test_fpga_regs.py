@@ -228,7 +228,9 @@ def test_colliding_macros_fail_the_gate(linked: Path) -> None:
 
 def test_mcp_fpga_regs(linked: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(linked.parents[1]))
-    payload = mcp_server.dispatch("firmware_fpga_regs", {"contract_path": str(linked)})
+    payload = mcp_server.dispatch(
+        "firmware_fpga_regs", {"workspace": str(linked.parents[1]), "contract_path": str(linked)}
+    )
     assert payload["verdict"] == "pass"
 
 

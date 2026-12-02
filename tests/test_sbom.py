@@ -130,6 +130,7 @@ def test_sbom_export_fails_closed(kettle: Path, tmp_path: Path) -> None:
 def test_mcp_sbom_export(kettle: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
     payload = mcp_server.dispatch(
-        "firmware_sbom_export", {"contract_path": str(kettle), "out_dir": str(tmp_path)}
+        "firmware_sbom_export",
+        {"workspace": str(tmp_path), "contract_path": str(kettle), "out_dir": str(tmp_path)},
     )
     assert payload["verdict"] == "pass" and payload["components"] == 0

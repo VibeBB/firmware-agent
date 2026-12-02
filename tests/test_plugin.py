@@ -207,3 +207,27 @@ def test_launcher_without_pinned_image_fails_closed(tmp_path: Path, warn: bool, 
     assert payload["verdict"] == "fail"
     assert "no firmware-tools image pinned" in payload["error"]
     assert "Docker-only" in payload["error"]
+
+
+def test_generated_guard_only_protects_own_liaison_and_allows_reads(tmp_path: Path) -> None:
+    liaison = tmp_path / "liaison"
+    liaison.mkdir()
+    for identifier, owner in (("sister", "fpga"), ("own", "firmware")):
+        (liaison / f"{identifier}.ux-request.json").write_text(
+            json.dumps({"target_agent": owner}), encoding="utf-8"
+        )
+    for path, edit_status in (
+        ("liaison/sister.ux-response.json", 0),
+        ("liaison/own.ux-response.json", 2),
+        ("liaison/notice.bard-song.json", 0),
+        ("fpga-reports/sim-count.log", 0),
+        ("fw-reports/sim-count.log", 2),
+        ("observations/fpga/decisions.jsonl", 0),
+    ):
+        for action, expected in (("view", 0), ("str_replace", edit_status)):
+            payload = {
+                "working_dir": str(tmp_path),
+                "tool_name": "file_editor",
+                "tool_input": {"command": action, "path": path},
+            }
+            assert _hook("protect_generated.py", payload).returncode == expected, (path, action)

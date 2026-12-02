@@ -74,23 +74,32 @@ def test_mcp_contains_relative_input_and_output_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
+    selected = tmp_path / "selected"
+    selected.mkdir()
     captured: dict[str, Path | None] = {}
 
-    def capture_gates(contract_path: Path, out_dir: Path | None, *, full: bool) -> service.Json:
+    def capture_gates(
+        contract_path: Path, out_dir: Path | None, *, full: bool, root: Path | None = None
+    ) -> service.Json:
         captured["contract"] = contract_path
         captured["out_dir"] = out_dir
+        assert root == selected
         assert full is False
         return {"verdict": "unknown"}
 
     monkeypatch.setattr(service, "gates_payload", capture_gates)
     result = _call_result(
         "firmware_check",
-        {"contract_path": "contracts/device.fw.json", "out_dir": "reports"},
+        {
+            "workspace": str(selected),
+            "contract_path": "contracts/device.fw.json",
+            "out_dir": "reports",
+        },
     )
     assert result.is_error is False
     assert captured == {
-        "contract": tmp_path / "contracts" / "device.fw.json",
-        "out_dir": tmp_path / "reports",
+        "contract": selected / "contracts" / "device.fw.json",
+        "out_dir": selected / "reports",
     }
 
 
@@ -115,6 +124,7 @@ def test_mcp_resolves_elf_path_from_contract_directory(
     result = _call_result(
         "firmware_debug",
         {
+            "workspace": str(tmp_path),
             "contract_path": "projects/device.fw.json",
             "simulation": "startup",
             "elf": "build/device.elf",
@@ -122,3 +132,14 @@ def test_mcp_resolves_elf_path_from_contract_directory(
     )
     assert result.is_error is False
     assert captured == {"elf": str(tmp_path / "projects" / "build" / "device.elf")}
+
+
+def test_report_writer_requires_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
+    result = _call_result("firmware_check", {"contract_path": "design.json"})
+    assert result.is_error is True
+    assert any(
+        "'workspace' is a required property" in block.text
+        for block in result.content
+        if isinstance(block, mcp.types.TextContent)
+    )

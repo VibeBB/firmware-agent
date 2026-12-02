@@ -181,11 +181,14 @@ def test_mcp_inline_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     image_path = tmp_path / "x.pinmap.png"
     image_path.write_bytes(png)
 
-    def fake_render(_c: Path, _o: Path | None, _v: list[str] | None) -> service.Json:
+    def fake_render(
+        _c: Path, _o: Path | None, _v: list[str] | None, *, root: Path | None = None
+    ) -> service.Json:
+        assert root == tmp_path
         return {"verdict": "pass", "written": [str(image_path), str(tmp_path / "other.md")]}
 
     monkeypatch.setattr(service, "render_payload", fake_render)
-    result = _call("firmware_render", {"contract_path": "c.fw.json"})
+    result = _call("firmware_render", {"workspace": str(tmp_path), "contract_path": "c.fw.json"})
     assert result.is_error is False
     kinds = [type(c) for c in result.content]
     assert mcp.types.ImageContent in kinds
@@ -203,11 +206,13 @@ def test_mcp_inline_image_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         p.write_bytes(png)
         paths.append(str(p))
 
-    def fake_render(_c: Path, _o: Path | None, _v: list[str] | None) -> service.Json:
+    def fake_render(
+        _c: Path, _o: Path | None, _v: list[str] | None, *, root: Path | None = None
+    ) -> service.Json:
         return {"verdict": "pass", "written": paths}
 
     monkeypatch.setattr(service, "render_payload", fake_render)
-    result = _call("firmware_render", {"contract_path": "c.fw.json"})
+    result = _call("firmware_render", {"workspace": str(tmp_path), "contract_path": "c.fw.json"})
     images = [c for c in result.content if isinstance(c, mcp.types.ImageContent)]
     assert len(images) == 4
     first = result.content[0]
