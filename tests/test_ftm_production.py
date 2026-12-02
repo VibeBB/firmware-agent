@@ -337,9 +337,17 @@ def test_production_export_refuses_a_changed_spec(kettle: Path) -> None:
 def test_mcp_ftm_and_production(kettle: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(kettle.parent))
     _with_ftm(kettle)
-    assert mcp_server.dispatch("firmware_ftm", {"contract_path": str(kettle)})["verdict"] == "pass"
+    assert (
+        mcp_server.dispatch(
+            "firmware_ftm", {"workspace": str(kettle.parent), "contract_path": str(kettle)}
+        )["verdict"]
+        == "pass"
+    )
     _gated(kettle, ftm="pass")
-    payload = mcp_server.dispatch("firmware_production_export", {"contract_path": str(kettle)})
+    payload = mcp_server.dispatch(
+        "firmware_production_export",
+        {"workspace": str(kettle.parent), "contract_path": str(kettle)},
+    )
     assert payload["verdict"] == "pass"
     assert (kettle.parent / "fw-reports" / "smart-kettle.fw-production.json").is_file()
 

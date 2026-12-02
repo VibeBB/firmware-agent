@@ -114,14 +114,20 @@ def _check(
 
 
 def check_import_provenance(
-    check_id: str, subject: str, artifact: Path, producer: str, pinned_sha256: str
+    check_id: str,
+    subject: str,
+    artifact: Path,
+    producer: str,
+    pinned_sha256: str,
+    *,
+    root: Path | None = None,
 ) -> Check:
     """Interchange envelope v3 sidecar of a pinned sister artifact.
 
     firmware gates are binary, so a missing sidecar (``unknown``) fails closed
     with an ``unknown:`` detail.
     """
-    status, detail = check_envelope(artifact, producer, workspace_root(), pinned_sha256)
+    status, detail = check_envelope(artifact, producer, root or workspace_root(), pinned_sha256)
     return Check(
         id=check_id,
         subject=subject,
@@ -618,6 +624,7 @@ def run_gates(
     *,
     full: bool = True,
     profile_dirs: list[Path] | None = None,
+    root: Path | None = None,
 ) -> GateReport:
     contract_path = contract_path.resolve()
     contract_sha = sha256_file(contract_path)
@@ -635,7 +642,13 @@ def run_gates(
             verdict=FAIL,
             checks=[Check(id="fw.contract", status="fail", detail=str(exc))],
         )
-    root = contract_path.parent
+    if full and root is not None:
+        from .workspace import reject_symlinks, workspace_path
+
+        for step in [contract.build, *(sim.build for sim in contract.simulations if sim.build)]:
+            reject_symlinks(workspace_path(contract_path.parent / step.dir, root))
+            workspace_path(contract_path.parent / step.elf, root)
+    source_dir = contract_path.parent
     checks.append(check_pin_functions(contract, profile))
     if circuit is None:
         checks.append(_check("fw.netlist_match", contract.mcu.ref, ["no circuit connectivity"]))
@@ -649,6 +662,7 @@ def run_gates(
                 resolve(contract_path, contract.circuit.connectivity),
                 "circuit",
                 circuit_sha,
+                root=root,
             )
         )
     checks.append(check_power_modes(contract, profile))
@@ -666,6 +680,7 @@ def run_gates(
                 resolve(contract_path, cues.manifest),
                 "bard",
                 cues.sha256,
+                root=root,
             )
         )
     if contract.fpga is not None:
@@ -678,6 +693,7 @@ def run_gates(
                 resolve(contract_path, fpga.regmap),
                 "fpga",
                 fpga.sha256,
+                root=root,
             )
         )
     if contract.ftm is not None:
@@ -690,6 +706,7 @@ def run_gates(
                 resolve(contract_path, ftm.spec),
                 "prodeng",
                 ftm.sha256,
+                root=root,
             )
         )
     if contract.security is not None:
@@ -706,7 +723,7 @@ def run_gates(
         metrics["average_budget_ua"] = contract.power.average_budget_ua
     elf_sha: str | None = None
     if full:
-        build = run_build(contract.build, root, out_dir / "build.log")
+        build = run_build(contract.build, source_dir, out_dir / "build.log")
         checks.append(
             _check(
                 "fw.build",
@@ -722,7 +739,7 @@ def run_gates(
             metrics.update(memory_metrics)
         else:
             checks.append(_check("fw.memory_budget", contract.build.elf, ["build failed"]))
-        analysis = run_cppcheck(contract.analysis, root)
+        analysis = run_cppcheck(contract.analysis, source_dir)
         checks.append(
             _check(
                 "fw.static_analysis",
@@ -739,9 +756,9 @@ def run_gates(
                 + [f"advisory {f.file}:{f.line} [{f.severity}/{f.id}]" for f in analysis.advisory],
             )
         )
-        checks.extend(_simulation_checks(contract, profile, root, out_dir))
+        checks.extend(_simulation_checks(contract, profile, source_dir, out_dir))
         if contract.unit_tests is not None:
-            checks.append(check_unit_tests(contract, root, out_dir))
+            checks.append(check_unit_tests(contract, source_dir, out_dir))
     verdict: Verdict = PASS if all(c.status != "fail" for c in checks) else FAIL
     return GateReport(
         design=contract.name,
@@ -841,6 +858,8 @@ def write_outputs(
     report: GateReport,
     out_dir: Path,
     render_errors: list[str] | None = None,
+    *,
+    root: Path | None = None,
 ) -> list[Path]:
     """Write the report plus the pin map export, Markdown view and PNG renders.
 
@@ -866,7 +885,7 @@ def write_outputs(
     )
     written.append(pinmap_path)
     try:
-        write_envelope(pinmap_path, "firmware", [contract_path], workspace_root())
+        write_envelope(pinmap_path, "firmware", [contract_path], root or workspace_root())
     except ValueError:  # broken firmware decision log: no sidecar, consumers fail closed
         sidecar_path(pinmap_path).unlink(missing_ok=True)
     written.append(write_text(out_dir / f"{contract.name}.pinmap.md", pinmap_markdown(pinmap)))

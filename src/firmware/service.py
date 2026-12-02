@@ -48,7 +48,7 @@ from .render import render_pinmap, render_sim_timeline
 from .requests import write_request
 from .sbom import cyclonedx
 from .sim import SimResult, run_simulation
-from .workspace import workspace_root
+from .workspace import reject_symlinks, workspace_path, workspace_root
 
 type Json = dict[str, object]
 
@@ -71,10 +71,10 @@ def _attach_image_meta(payload: Json) -> Json:
     return payload
 
 
-def _envelope_v3(artifact: Path, sources: list[Path], stage: str) -> Json | None:
+def _envelope_v3(artifact: Path, sources: list[Path], stage: str, root: Path | None) -> Json | None:
     """Write the envelope v3 sidecar; a refusal becomes the stage's fail payload."""
     try:
-        write_envelope(artifact, "firmware", sources, workspace_root())
+        write_envelope(artifact, "firmware", sources, root or workspace_root())
     except ValueError as exc:
         sidecar_path(artifact).unlink(missing_ok=True)
         return {"verdict": FAIL, "stage": stage, "detail": f"provenance refused: {exc}"}
@@ -83,6 +83,12 @@ def _envelope_v3(artifact: Path, sources: list[Path], stage: str) -> Json | None
 
 def _default_out(contract_path: Path) -> Path:
     return contract_path.resolve().parent / "fw-reports"
+
+
+def _output_path(contract_path: Path, relative: str, root: Path | None) -> Path:
+    if root is None:
+        return resolve(contract_path, relative)
+    return workspace_path(contract_path.parent / relative, root)
 
 
 def doctor_payload() -> Json:
@@ -111,11 +117,13 @@ def validate_payload(contract_path: Path) -> Json:
     }
 
 
-def gates_payload(contract_path: Path, out_dir: Path | None, *, full: bool) -> Json:
+def gates_payload(
+    contract_path: Path, out_dir: Path | None, *, full: bool, root: Path | None = None
+) -> Json:
     out = out_dir or _default_out(contract_path)
-    report = run_gates(contract_path, out, full=full)
+    report = run_gates(contract_path, out, full=full, root=root)
     render_errors: list[str] = []
-    written = write_outputs(contract_path, report, out, render_errors)
+    written = write_outputs(contract_path, report, out, render_errors, root=root)
     payload: Json = json.loads(report.model_dump_json())
     payload["written"] = [str(p) for p in written]
     if render_errors:
@@ -123,19 +131,20 @@ def gates_payload(contract_path: Path, out_dir: Path | None, *, full: bool) -> J
     return _attach_image_meta(payload)
 
 
-def pins_payload(contract_path: Path) -> Json:
+def pins_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     try:
         contract = load_contract(contract_path)
         profile = load_profile(contract.mcu.profile, [contract_path.parent])
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "pins", "detail": str(exc)}
     header = write_text(
-        resolve(contract_path, contract.build.pins_header), pins_header(contract, profile)
+        _output_path(contract_path, contract.build.pins_header, root),
+        pins_header(contract, profile),
     )
     return {"verdict": PASS, "stage": "pins", "written": [str(header)]}
 
 
-def cues_payload(contract_path: Path) -> Json:
+def cues_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     """Regenerate ``cues.header`` from the pinned bard cue manifest."""
     try:
         contract = load_contract(contract_path)
@@ -154,18 +163,24 @@ def cues_payload(contract_path: Path) -> Json:
             "review the new cues and re-pin cues.sha256",
         }
     header = write_text(
-        resolve(contract_path, contract.cues.header),
+        _output_path(contract_path, contract.cues.header, root),
         cues_header(contract, manifest, manifest_sha),
     )
     return {"verdict": PASS, "stage": "cues", "written": [str(header)], "cues": len(manifest.cues)}
 
 
-def mrubyc_payload(contract_path: Path) -> Json:
+def mrubyc_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     """Regenerate the mruby/c config header, bytecode C sources and manifest."""
     try:
         contract = load_contract(contract_path)
         if contract.mrubyc is None:
             return {"verdict": FAIL, "stage": "mrubyc", "detail": "contract declares no mrubyc"}
+        if root is not None:
+            config = contract.mrubyc
+            _output_path(contract_path, config.config_header, root)
+            reject_symlinks(_output_path(contract_path, config.generated_dir, root))
+            for source in config.sources:
+                _output_path(contract_path, source.bytecode, root)
         written, problems = generate_mrubyc(contract, contract_path)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "mrubyc", "detail": str(exc)}
@@ -179,7 +194,7 @@ def mrubyc_payload(contract_path: Path) -> Json:
     }
 
 
-def fpga_regs_payload(contract_path: Path) -> Json:
+def fpga_regs_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     """Regenerate ``fpga.header`` from the pinned fpga register map."""
     try:
         contract = load_contract(contract_path)
@@ -202,7 +217,7 @@ def fpga_regs_payload(contract_path: Path) -> Json:
         text = fpga_regs_header(contract, regmap, regmap_sha)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "fpga-regs", "detail": str(exc)}
-    header = write_text(resolve(contract_path, contract.fpga.header), text)
+    header = write_text(_output_path(contract_path, contract.fpga.header, root), text)
     return {
         "verdict": PASS,
         "stage": "fpga-regs",
@@ -211,7 +226,7 @@ def fpga_regs_payload(contract_path: Path) -> Json:
     }
 
 
-def ftm_payload(contract_path: Path) -> Json:
+def ftm_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     """Regenerate ``ftm.header`` from the pinned prodeng factory test spec."""
     try:
         contract = load_contract(contract_path)
@@ -230,7 +245,7 @@ def ftm_payload(contract_path: Path) -> Json:
         text = ftm_header(contract, spec, spec_sha)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "ftm", "detail": str(exc)}
-    header = write_text(resolve(contract_path, contract.ftm.header), text)
+    header = write_text(_output_path(contract_path, contract.ftm.header, root), text)
     return {
         "verdict": PASS,
         "stage": "ftm",
@@ -239,7 +254,9 @@ def ftm_payload(contract_path: Path) -> Json:
     }
 
 
-def production_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def production_payload(
+    contract_path: Path, out_dir: Path | None, *, root: Path | None = None
+) -> Json:
     """Export ``<name>.fw-production.json`` for the last passing full gate run."""
     out = out_dir or _default_out(contract_path)
     try:
@@ -250,7 +267,7 @@ def production_payload(contract_path: Path, out_dir: Path | None) -> Json:
         out / f"{export.design}.fw-production.json",
         json.dumps(export.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
     )
-    refused = _envelope_v3(path, [contract_path], "production")
+    refused = _envelope_v3(path, [contract_path], "production", root)
     if refused is not None:
         return refused
     return {
@@ -262,7 +279,7 @@ def production_payload(contract_path: Path, out_dir: Path | None) -> Json:
     }
 
 
-def sbom_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def sbom_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     """Export ``<name>.fw-sbom.cdx.json`` (CycloneDX 1.5) of the declared components."""
     out = out_dir or _default_out(contract_path)
     try:
@@ -274,13 +291,13 @@ def sbom_payload(contract_path: Path, out_dir: Path | None) -> Json:
         out / f"{contract.name}.fw-sbom.cdx.json",
         json.dumps(bom, indent=2, ensure_ascii=False) + "\n",
     )
-    refused = _envelope_v3(path, [contract_path], "sbom")
+    refused = _envelope_v3(path, [contract_path], "sbom", root)
     if refused is not None:
         return refused
     return {"verdict": PASS, "path": str(path), "components": len(bom["components"])}
 
 
-def pinmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def pinmap_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     try:
         contract = load_contract(contract_path)
         profile = load_profile(contract.mcu.profile, [contract_path.parent])
@@ -292,7 +309,7 @@ def pinmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
         out / f"{contract.name}.fw-pinmap.json",
         json.dumps(pinmap.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
     )
-    refused = _envelope_v3(json_path, [contract_path], "pinmap")
+    refused = _envelope_v3(json_path, [contract_path], "pinmap", root)
     if refused is not None:
         return refused
     md_path = write_text(out / f"{contract.name}.pinmap.md", pinmap_markdown(pinmap))
@@ -315,7 +332,7 @@ def pinmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
     return _attach_image_meta(payload)
 
 
-def power_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def power_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     """Export ``<name>.fw-power.json`` (supply-net draw) for simulation-agent imports."""
     try:
         contract = load_contract(contract_path)
@@ -327,7 +344,7 @@ def power_payload(contract_path: Path, out_dir: Path | None) -> Json:
         out / f"{contract.name}.fw-power.json",
         json.dumps(export.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
     )
-    refused = _envelope_v3(path, [contract_path], "power")
+    refused = _envelope_v3(path, [contract_path], "power", root)
     if refused is not None:
         return refused
     return {
@@ -439,6 +456,7 @@ def request_payload(
     nets: list[str],
     failing_checks: list[str],
     decision_refs: list[str] | None = None,
+    root: Path | None = None,
 ) -> Json:
     try:
         contract = load_contract(contract_path)
@@ -453,6 +471,7 @@ def request_payload(
             nets=nets,
             failing_checks=failing_checks,
             decision_refs=decision_refs,
+            root=root,
             connectivity=contract.circuit.connectivity,
         )
     except (OSError, ValueError, ValidationError) as exc:
@@ -544,7 +563,9 @@ def hcp_payload(chart_path: Path, out_dir: Path | None) -> Json:
     return _attach_image_meta(payload)
 
 
-def render_payload(contract_path: Path, out_dir: Path | None, views: list[str] | None) -> Json:
+def render_payload(
+    contract_path: Path, out_dir: Path | None, views: list[str] | None, *, root: Path | None = None
+) -> Json:
     """Render pin map / gate report / sim timeline PNGs; never runs QEMU."""
     selected = views if views else list(RENDER_VIEWS)
     unknown = [view for view in selected if view not in RENDER_VIEWS]
@@ -571,8 +592,8 @@ def render_payload(contract_path: Path, out_dir: Path | None, views: list[str] |
         except Exception as exc:
             render_errors.append(f"pinmap.png: {exc}")
     if "report" in selected:
-        report = run_gates(contract_path, out, full=False)
-        written += write_outputs(contract_path, report, out, render_errors)
+        report = run_gates(contract_path, out, full=False, root=root)
+        written += write_outputs(contract_path, report, out, render_errors, root=root)
     if "hcp" in selected:
         if contract.flow is None:
             render_errors.append("hcp: contract has no flow section")
@@ -609,10 +630,12 @@ def render_payload(contract_path: Path, out_dir: Path | None, views: list[str] |
     return _attach_image_meta(payload)
 
 
-def record_write_payload(kind: str, payload: Mapping[str, object]) -> Json:
+def record_write_payload(
+    kind: str, payload: Mapping[str, object], root: Path | None = None
+) -> Json:
     """Append one VibeBB Record Protocol record; fail-closed on invalid input."""
     try:
-        return cast(Json, RECORDERS[kind](dict(payload)))
+        return cast(Json, RECORDERS[kind](dict(payload), root))
     except (KeyError, ValueError) as exc:
         return {"verdict": FAIL, "stage": "record", "detail": str(exc)}
 
@@ -627,17 +650,17 @@ def record_file_payload(kind: str, json_path: Path) -> Json:
     return record_write_payload(kind, cast(Mapping[str, object], raw))
 
 
-def records_status_payload() -> Json:
-    return cast(Json, records_summary())
+def records_status_payload(root: Path | None = None) -> Json:
+    return cast(Json, records_summary(root))
 
 
-def records_digest_payload() -> Json:
-    return cast(Json, records_digest())
+def records_digest_payload(root: Path | None = None) -> Json:
+    return cast(Json, records_digest(root))
 
 
-def records_search_payload(payload: Mapping[str, object]) -> Json:
+def records_search_payload(payload: Mapping[str, object], root: Path | None = None) -> Json:
     try:
-        return cast(Json, records_search(dict(payload)))
+        return cast(Json, records_search(dict(payload), root))
     except ValueError as exc:
         return {"verdict": FAIL, "stage": "record", "detail": str(exc)}
 

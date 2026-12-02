@@ -31,7 +31,7 @@ from .records import (
     StageImpressionInput,
     VisionReviewInput,
 )
-from .workspace import workspace_path
+from .workspace import reject_symlinks, workspace_path
 
 _CONTRACT = {"contract_path": {"type": "string"}}
 _OUT = {"out_dir": {"type": "string"}}
@@ -314,12 +314,34 @@ TOOLS: dict[str, tuple[str, dict[str, object], bool]] = {
 }
 
 
+def _scoped_tool(name: str) -> bool:
+    return (name in TOOLS and not TOOLS[name][2]) or name.startswith(
+        ("firmware_record", "firmware_ux_")
+    )
+
+
+def _workspace_schema(schema: dict[str, object]) -> dict[str, object]:
+    properties = cast(Mapping[str, object], schema.get("properties", {}))
+    required = cast(list[str], schema.get("required", []))
+    return {
+        **schema,
+        "properties": {
+            **properties,
+            "workspace": {
+                "type": "string",
+                "description": "Absolute path of the selected conversation workspace.",
+            },
+        },
+        "required": [*required, "workspace"],
+    }
+
+
 def tool_specs() -> list[types.Tool]:
     return [
         types.Tool(
             name=name,
             description=description,
-            input_schema=schema,
+            input_schema=_workspace_schema(schema) if _scoped_tool(name) else schema,
             annotations=types.ToolAnnotations(read_only_hint=read_only),
         )
         for name, (description, schema, read_only) in TOOLS.items()
@@ -339,23 +361,25 @@ def _str(arguments: dict[str, object], key: str) -> str:
     return value
 
 
-def _path(arguments: dict[str, object], key: str) -> Path:
-    return workspace_path(_str(arguments, key))
+def _path(arguments: dict[str, object], key: str, root: Path | None) -> Path:
+    return workspace_path(_str(arguments, key), root)
 
 
-def _opt_path(arguments: dict[str, object], key: str) -> Path | None:
+def _opt_path(arguments: dict[str, object], key: str, root: Path | None) -> Path | None:
     value = arguments.get(key)
-    return workspace_path(value) if isinstance(value, str) and value else None
+    return workspace_path(value, root) if isinstance(value, str) and value else None
 
 
-def _opt_path_str(arguments: dict[str, object], key: str, base: Path | None = None) -> str | None:
+def _opt_path_str(
+    arguments: dict[str, object], key: str, base: Path, root: Path | None
+) -> str | None:
     value = arguments.get(key)
     if not isinstance(value, str) or not value:
         return None
     path = Path(value)
-    if base is not None and not path.is_absolute():
+    if not path.is_absolute():
         path = base / path
-    return str(workspace_path(path))
+    return str(workspace_path(path, root))
 
 
 def _strs(arguments: dict[str, object], key: str) -> list[str]:
@@ -373,82 +397,118 @@ def _strs(arguments: dict[str, object], key: str) -> list[str]:
 
 
 def dispatch(name: str, arguments: dict[str, object]) -> service.Json:
+    root = None
+    if _scoped_tool(name):
+        arguments = arguments.copy()
+        value = arguments.pop("workspace", None)
+        if not isinstance(value, str) or not Path(value).is_absolute():
+            raise ValueError("workspace must be the absolute path of the conversation workspace")
+        root = workspace_path(value)
+        if not root.is_dir():
+            raise ValueError("workspace must be an existing directory")
+
+    def output_dir(input_key: str = "contract_path") -> Path:
+        explicit = _opt_path(arguments, "out_dir", root)
+        path = explicit or workspace_path(
+            workspace_path(_str(arguments, input_key), root).parent / "fw-reports", root
+        )
+        reject_symlinks(path)
+        return path
+
     handlers: dict[str, Callable[[], service.Json]] = {
         "firmware_doctor": service.doctor_payload,
-        "firmware_validate": lambda: service.validate_payload(_path(arguments, "contract_path")),
+        "firmware_validate": lambda: service.validate_payload(
+            _path(arguments, "contract_path", root)
+        ),
         "firmware_check": lambda: service.gates_payload(
-            _path(arguments, "contract_path"), _opt_path(arguments, "out_dir"), full=False
+            _path(arguments, "contract_path", root), output_dir(), full=False, root=root
         ),
         "firmware_gates": lambda: service.gates_payload(
-            _path(arguments, "contract_path"), _opt_path(arguments, "out_dir"), full=True
+            _path(arguments, "contract_path", root), output_dir(), full=True, root=root
         ),
-        "firmware_pins": lambda: service.pins_payload(_path(arguments, "contract_path")),
-        "firmware_cues": lambda: service.cues_payload(_path(arguments, "contract_path")),
-        "firmware_fpga_regs": lambda: service.fpga_regs_payload(_path(arguments, "contract_path")),
-        "firmware_mrubyc": lambda: service.mrubyc_payload(_path(arguments, "contract_path")),
+        "firmware_pins": lambda: service.pins_payload(
+            _path(arguments, "contract_path", root), root=root
+        ),
+        "firmware_cues": lambda: service.cues_payload(
+            _path(arguments, "contract_path", root), root=root
+        ),
+        "firmware_fpga_regs": lambda: service.fpga_regs_payload(
+            _path(arguments, "contract_path", root), root=root
+        ),
+        "firmware_mrubyc": lambda: service.mrubyc_payload(
+            _path(arguments, "contract_path", root), root=root
+        ),
         "firmware_power_export": lambda: service.power_payload(
-            _path(arguments, "contract_path"), _opt_path(arguments, "out_dir")
+            _path(arguments, "contract_path", root), output_dir(), root=root
         ),
-        "firmware_ftm": lambda: service.ftm_payload(_path(arguments, "contract_path")),
+        "firmware_ftm": lambda: service.ftm_payload(
+            _path(arguments, "contract_path", root), root=root
+        ),
         "firmware_production_export": lambda: service.production_payload(
-            _path(arguments, "contract_path"), _opt_path(arguments, "out_dir")
+            _path(arguments, "contract_path", root), output_dir(), root=root
         ),
         "firmware_sbom_export": lambda: service.sbom_payload(
-            _path(arguments, "contract_path"), _opt_path(arguments, "out_dir")
+            _path(arguments, "contract_path", root), output_dir(), root=root
         ),
         "firmware_pinmap_export": lambda: service.pinmap_payload(
-            _path(arguments, "contract_path"), _opt_path(arguments, "out_dir")
+            _path(arguments, "contract_path", root), output_dir(), root=root
         ),
         "firmware_sim": lambda: service.sim_payload(
-            _path(arguments, "contract_path"),
+            _path(arguments, "contract_path", root),
             _str(arguments, "simulation"),
-            _opt_path(arguments, "out_dir"),
+            output_dir(),
         ),
         "firmware_debug": lambda: service.debug_payload(
-            _path(arguments, "contract_path"),
+            _path(arguments, "contract_path", root),
             _str(arguments, "simulation"),
-            _opt_path_str(arguments, "elf", _path(arguments, "contract_path").parent),
+            _opt_path_str(arguments, "elf", _path(arguments, "contract_path", root).parent, root),
             _strs(arguments, "breaks"),
             _strs(arguments, "prints"),
-            _opt_path(arguments, "out_dir"),
+            output_dir(),
         ),
         "firmware_request": lambda: service.request_payload(
-            _path(arguments, "contract_path"),
-            _opt_path(arguments, "out_dir"),
+            _path(arguments, "contract_path", root),
+            output_dir(),
             target=_str(arguments, "target"),
             risk=_str(arguments, "risk"),
             change=_str(arguments, "change"),
             rationale=_str(arguments, "rationale"),
             nets=_strs(arguments, "nets"),
             failing_checks=_strs(arguments, "failing_checks"),
+            root=root,
             decision_refs=_strs(arguments, "decision_refs"),
         ),
         "firmware_profile": lambda: service.profile_payload(_str(arguments, "profile")),
-        "firmware_record_decision": lambda: service.record_write_payload("decision", arguments),
-        "firmware_record_impression": lambda: service.record_write_payload("impression", arguments),
+        "firmware_record_decision": lambda: service.record_write_payload(
+            "decision", arguments, root
+        ),
+        "firmware_record_impression": lambda: service.record_write_payload(
+            "impression", arguments, root
+        ),
         "firmware_record_vision_review": lambda: service.record_write_payload(
-            "vision-review", arguments
+            "vision-review", arguments, root
         ),
-        "firmware_records_status": service.records_status_payload,
-        "firmware_record_reconcile": lambda: service.record_write_payload("reconcile", arguments),
-        "firmware_record_insight": lambda: service.record_write_payload("insight", arguments),
+        "firmware_records_status": lambda: service.records_status_payload(root),
+        "firmware_record_reconcile": lambda: service.record_write_payload(
+            "reconcile", arguments, root
+        ),
+        "firmware_record_insight": lambda: service.record_write_payload("insight", arguments, root),
         "firmware_record_song_receipt": lambda: service.record_write_payload(
-            "song-receipt", arguments
+            "song-receipt", arguments, root
         ),
-        "firmware_record_read": lambda: service.record_write_payload("read", arguments),
-        "firmware_records_digest": service.records_digest_payload,
-        "firmware_records_search": lambda: service.records_search_payload(arguments),
-        "firmware_ux_inbox": lambda: service.ux_inbox_payload(_opt_path(arguments, "workspace")),
-        "firmware_ux_respond": lambda: service.ux_respond_payload(
-            _opt_path(arguments, "workspace"), arguments
-        ),
+        "firmware_record_read": lambda: service.record_write_payload("read", arguments, root),
+        "firmware_records_digest": lambda: service.records_digest_payload(root),
+        "firmware_records_search": lambda: service.records_search_payload(arguments, root),
+        "firmware_ux_inbox": lambda: service.ux_inbox_payload(root),
+        "firmware_ux_respond": lambda: service.ux_respond_payload(root, arguments),
         "firmware_render": lambda: service.render_payload(
-            _path(arguments, "contract_path"),
-            _opt_path(arguments, "out_dir"),
+            _path(arguments, "contract_path", root),
+            output_dir(),
             _strs(arguments, "views"),
+            root=root,
         ),
         "firmware_hcp": lambda: service.hcp_payload(
-            _path(arguments, "chart_path"), _opt_path(arguments, "out_dir")
+            _path(arguments, "chart_path", root), output_dir("chart_path")
         ),
     }
     handler = handlers.get(name)
