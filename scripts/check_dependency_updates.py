@@ -51,6 +51,7 @@ DEPENDENCY_SURFACES = (
     "github-actions",
     "pypi-uvx",
     "docker-arg",
+    "manifest",
     "docker-base",
     "git-clone",
     "direct-download",

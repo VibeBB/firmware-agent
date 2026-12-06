@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ from scripts.check_dependency_updates import (
     DependencyStatus,
     _action_repo,  # pyright: ignore[reportPrivateUsage]
     _github_latest_tag,  # pyright: ignore[reportPrivateUsage]
+    apply_deferrals,
     check_bundled_cross_spawn,
     check_bundled_undici,
     check_bundled_ws,
@@ -27,6 +29,7 @@ from scripts.check_dependency_updates import (
     check_python_versions,
     check_workflow_downloads,
     docker_base_image,
+    load_deferrals,
     main,
     workflow_files,
 )
@@ -42,6 +45,34 @@ def test_mruby_manifest_tracks_stable_release(tmp_path: Path) -> None:
     )
     result = check_mruby_manifest(tmp_path, lambda _url: ["4.1.0", "4.2.0-rc"])
     assert (result.current, result.latest, result.outdated) == ("4.0.0", "4.1.0", True)
+
+
+def test_mruby_manifest_deferral_is_loaded_and_applied(tmp_path: Path) -> None:
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "dependency_update_deferrals.json").write_text(
+        json.dumps(
+            {
+                "deferrals": [
+                    {
+                        "surface": "manifest",
+                        "name": "mruby",
+                        "latest": "4.1.0",
+                        "review_by": "2027-01-01",
+                        "reason": "Await target verification.",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    status = DependencyStatus(
+        "manifest", "mruby", "4.0.0", "4.1.0", "docker/third_party.manifest", True
+    )
+
+    [deferred] = apply_deferrals([status], load_deferrals(tmp_path), date(2026, 12, 6))
+
+    assert deferred.deferred and not deferred.outdated
 
 
 def test_github_latest_tag_treats_timeout_as_fetch_failure():
