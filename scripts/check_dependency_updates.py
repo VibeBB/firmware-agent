@@ -499,6 +499,35 @@ def check_git_clones(
 _DOCKER_ARG = re.compile(r"^ARG\s+([A-Z_]+)=([^\s#]+)", re.MULTILINE)
 _DOCKER_FROM = re.compile(r"^FROM\s+([^\s:@]+)(?::([^\s@]+))?", re.MULTILINE)
 _DOCKERFILES = ["firmware-tools.Dockerfile"]
+_MRUBY_MANIFEST = "docker/third_party.manifest"
+_MRUBY_RELEASE_URL = re.compile(
+    r"\|https://github\.com/mruby/mruby/releases/download/([\d.]+)/mruby-\1\.tar\.gz\|"
+)
+
+
+def check_mruby_manifest(repo_root: Path, list_remote_tags: ListRemoteTags) -> DependencyStatus:
+    manifest = repo_root / _MRUBY_MANIFEST
+    match = (
+        _MRUBY_RELEASE_URL.search(manifest.read_text(encoding="utf-8"))
+        if manifest.is_file()
+        else None
+    )
+    if match is None:
+        return DependencyStatus(
+            "manifest", "mruby", "-", "?", _MRUBY_MANIFEST, False, "pin missing"
+        )
+    current = match[1]
+    latest = _github_latest_tag("mruby/mruby", list_remote_tags)
+    return DependencyStatus(
+        "manifest",
+        "mruby",
+        current,
+        latest or "?",
+        _MRUBY_MANIFEST,
+        bool(latest) and latest != current,
+        "" if latest else "fetch failed",
+        fetch_failed=not latest,
+    )
 
 
 def docker_arg_pins(repo_root: Path) -> dict[str, str]:
@@ -1183,6 +1212,7 @@ def check_dependency_updates(
         *check_github_actions(repo_root, list_remote_tags=cached_tags),
         *check_workflow_downloads(repo_root, fetch_json=fetch_json, list_remote_tags=cached_tags),
         *check_docker_args(repo_root, list_remote_tags=cached_tags, fetch_json=fetch_json),
+        check_mruby_manifest(repo_root, cached_tags),
         *check_docker_debs(repo_root, fetch_json=fetch_json),
         *check_git_clones(repo_root, list_remote_tags=cached_tags),
         *check_docker_base(repo_root, fetch_json=fetch_json),
@@ -1203,6 +1233,7 @@ def render_markdown(statuses: list[DependencyStatus]) -> str:
         "pypi-uvx": "PyPI (uvx tool pins in workflows)",
         "docker-arg": "Docker ARG",
         "docker-deb": "Docker .deb pins",
+        "manifest": "Docker source manifest",
         "docker-base": "Docker base image",
         "git-clone": "Workflow git clones",
         "direct-download": "Direct downloads (workflow-pinned artifacts)",

@@ -81,10 +81,9 @@ ARG ESP_QEMU_SHA256=fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8
 ARG CPPCHECK_VERSION=2.22.0-1
 ARG CPPCHECK_DEB_URL=https://snapshot.debian.org/archive/debian/20261007T000000Z/pool/main/c/cppcheck/cppcheck_2.22.0-1_amd64.deb
 ARG CPPCHECK_DEB_SHA256=936dbeba9e147b2e9255c44b3c59c37f33373f118a271aac05799c85a45795c5
-# mruby/c capability pins: mruby 4.0.0 builds the mrbc bytecode compiler;
+# mruby/c capability pins: third_party.manifest pins the mrbc bytecode compiler;
 # mruby/c tracks a master commit because release4.0.0 predates the AVR,
 # ESP32 and RP2040 HALs and the feature-off macros the gates need.
-ARG MRUBY_VERSION=4.0.0
 ARG MRUBYC_REF=2dec4802b09be1fc12f388d3c9267ffd9dc6c404
 # Zephyr policy: non-Nordic Zephyr builds pin Canonical's Zephyr 26.04
 # LTS distribution — the Canonical-maintained fork of upstream Zephyr 4.4

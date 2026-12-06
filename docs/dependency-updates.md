@@ -1,5 +1,14 @@
 # Dependency update review
 
+## 2026-12-06 mruby compiler update
+
+- [mruby 4.1.0](https://github.com/mruby/mruby/blob/4.1.0/NEWS.md):
+  use the SHA-256-pinned release archive, which includes Prism. Adopt
+  compiler, code-generation and build fixes through the existing
+  `mrbc` invocation. The bytecode format is still RITE 0400; keep the
+  pinned mruby/c VM and device API unchanged. New host mruby gems,
+  language APIs and runtime options are not part of the mruby/c target.
+
 ## 2026-12-06 tooling update
 
 - [Ubuntu 26.04](https://hub.docker.com/_/ubuntu): refresh the Resolute

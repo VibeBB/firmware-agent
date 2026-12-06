@@ -55,7 +55,7 @@ Rules the gate (`fw.mrubyc`) enforces:
 
 | piece | pin | why |
 | --- | --- | --- |
-| mruby | 4.0.0 | builds `mrbc` (RITE0400 bytecode) |
+| mruby | release pinned in `docker/third_party.manifest` | builds `mrbc` (RITE0400 bytecode) |
 | mruby/c | master `2dec4802` | AVR/ESP32/RP2040 HALs + `MRBC_USE_FLOAT=0`/`MRBC_USE_STRING=0` postdate release4.0.0 |
 | Zephyr (non-Nordic) | Canonical 26.04 LTS (`zephyr` fork @ `2e4ba3e7`, `zephyr-manifest@26.04.0`) | Canonical-maintained fork of upstream 4.4; moves to the first upstream 4.x LTS (Zephyr 4.6, ~Apr 2027) once it ships |
 | nRF Connect SDK | v3.4.1 (LTS) | all Nordic targets build through NCS, never upstream Zephyr |

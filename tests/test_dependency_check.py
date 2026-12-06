@@ -23,12 +23,25 @@ from scripts.check_dependency_updates import (
     check_docker_debs,
     check_git_clones,
     check_github_actions,
+    check_mruby_manifest,
     check_python_versions,
     check_workflow_downloads,
     docker_base_image,
     main,
     workflow_files,
 )
+
+
+def test_mruby_manifest_tracks_stable_release(tmp_path: Path) -> None:
+    docker = tmp_path / "docker"
+    docker.mkdir()
+    (docker / "third_party.manifest").write_text(
+        "mruby-4.0.0|https://github.com/mruby/mruby/releases/download/"
+        "4.0.0/mruby-4.0.0.tar.gz|sha256|/opt/mruby-src\n",
+        encoding="utf-8",
+    )
+    result = check_mruby_manifest(tmp_path, lambda _url: ["4.1.0", "4.2.0-rc"])
+    assert (result.current, result.latest, result.outdated) == ("4.0.0", "4.1.0", True)
 
 
 def test_github_latest_tag_treats_timeout_as_fetch_failure():
