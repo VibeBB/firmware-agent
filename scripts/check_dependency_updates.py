@@ -51,6 +51,7 @@ DEPENDENCY_SURFACES = (
     "github-actions",
     "pypi-uvx",
     "docker-arg",
+    "manifest",
     "docker-base",
     "git-clone",
     "direct-download",
@@ -499,6 +500,35 @@ def check_git_clones(
 _DOCKER_ARG = re.compile(r"^ARG\s+([A-Z_]+)=([^\s#]+)", re.MULTILINE)
 _DOCKER_FROM = re.compile(r"^FROM\s+([^\s:@]+)(?::([^\s@]+))?", re.MULTILINE)
 _DOCKERFILES = ["firmware-tools.Dockerfile"]
+_MRUBY_MANIFEST = "docker/third_party.manifest"
+_MRUBY_RELEASE_URL = re.compile(
+    r"\|https://github\.com/mruby/mruby/releases/download/([\d.]+)/mruby-\1\.tar\.gz\|"
+)
+
+
+def check_mruby_manifest(repo_root: Path, list_remote_tags: ListRemoteTags) -> DependencyStatus:
+    manifest = repo_root / _MRUBY_MANIFEST
+    match = (
+        _MRUBY_RELEASE_URL.search(manifest.read_text(encoding="utf-8"))
+        if manifest.is_file()
+        else None
+    )
+    if match is None:
+        return DependencyStatus(
+            "manifest", "mruby", "-", "?", _MRUBY_MANIFEST, False, "pin missing"
+        )
+    current = match[1]
+    latest = _github_latest_tag("mruby/mruby", list_remote_tags)
+    return DependencyStatus(
+        "manifest",
+        "mruby",
+        current,
+        latest or "?",
+        _MRUBY_MANIFEST,
+        bool(latest) and latest != current,
+        "" if latest else "fetch failed",
+        fetch_failed=not latest,
+    )
 
 
 def docker_arg_pins(repo_root: Path) -> dict[str, str]:
@@ -1000,8 +1030,8 @@ def _default_fetch_bytes(url: str) -> bytes:
 _NPM_LATEST_URL = "https://registry.npmjs.org/npm/latest"
 _UNDICI_PACKUMENT_URL = "https://registry.npmjs.org/undici"
 _UNDICI_ARG = re.compile(r"^ARG\s+UNDICI_VERSION=(\S+)", re.M)
-_CROSS_SPAWN_PACKUMENT_URL = "https://registry.npmjs.org/cross-spawn"
 _CROSS_SPAWN_ARG = re.compile(r"^ARG\s+CROSS_SPAWN_VERSION=(\S+)", re.M)
+_WS_ARG = re.compile(r"^ARG\s+WS_VERSION=(\S+)", re.M)
 
 
 def _dict_get(payload: object, key: str) -> Any:
@@ -1111,11 +1141,24 @@ def check_bundled_cross_spawn(
     *,
     fetch_json: FetchJson = _default_fetch_json,
 ) -> list[DependencyStatus]:
-    """Track the Dockerfile CROSS_SPAWN_VERSION swap pin against npmjs.com."""
+    return _check_bundled_package(repo_root, "cross-spawn", _CROSS_SPAWN_ARG, fetch_json)
+
+
+def check_bundled_ws(
+    repo_root: Path,
+    *,
+    fetch_json: FetchJson = _default_fetch_json,
+) -> list[DependencyStatus]:
+    return _check_bundled_package(repo_root, "ws", _WS_ARG, fetch_json)
+
+
+def _check_bundled_package(
+    repo_root: Path, name: str, version_arg: re.Pattern[str], fetch_json: FetchJson
+) -> list[DependencyStatus]:
     source = "docker/"
     pin = ""
     for dockerfile in sorted((repo_root / "docker").glob("*.Dockerfile")):
-        match = _CROSS_SPAWN_ARG.search(dockerfile.read_text(encoding="utf-8"))
+        match = version_arg.search(dockerfile.read_text(encoding="utf-8"))
         if match is not None:
             pin = match.group(1)
             source = str(dockerfile.relative_to(repo_root))
@@ -1125,14 +1168,14 @@ def check_bundled_cross_spawn(
 
     latest = ""
     try:
-        packument = fetch_json(_CROSS_SPAWN_PACKUMENT_URL)
+        packument = fetch_json(f"https://registry.npmjs.org/{name}")
         latest = _latest_in_major(packument, pin.split(".")[0])
     except (OSError, ValueError, AttributeError):
         latest = ""
     return [
         DependencyStatus(
             "bundled",
-            "cross-spawn",
+            name,
             pin,
             latest or "?",
             source,
@@ -1170,12 +1213,14 @@ def check_dependency_updates(
         *check_github_actions(repo_root, list_remote_tags=cached_tags),
         *check_workflow_downloads(repo_root, fetch_json=fetch_json, list_remote_tags=cached_tags),
         *check_docker_args(repo_root, list_remote_tags=cached_tags, fetch_json=fetch_json),
+        check_mruby_manifest(repo_root, cached_tags),
         *check_docker_debs(repo_root, fetch_json=fetch_json),
         *check_git_clones(repo_root, list_remote_tags=cached_tags),
         *check_docker_base(repo_root, fetch_json=fetch_json),
         *check_python_versions(repo_root, list_remote_tags=cached_tags),
         *check_bundled_undici(repo_root, fetch_json=fetch_json),
         *check_bundled_cross_spawn(repo_root, fetch_json=fetch_json),
+        *check_bundled_ws(repo_root, fetch_json=fetch_json),
     ]
 
 
@@ -1189,6 +1234,7 @@ def render_markdown(statuses: list[DependencyStatus]) -> str:
         "pypi-uvx": "PyPI (uvx tool pins in workflows)",
         "docker-arg": "Docker ARG",
         "docker-deb": "Docker .deb pins",
+        "manifest": "Docker source manifest",
         "docker-base": "Docker base image",
         "git-clone": "Workflow git clones",
         "direct-download": "Direct downloads (workflow-pinned artifacts)",

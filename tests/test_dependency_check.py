@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -15,19 +16,63 @@ from scripts.check_dependency_updates import (
     DependencyStatus,
     _action_repo,  # pyright: ignore[reportPrivateUsage]
     _github_latest_tag,  # pyright: ignore[reportPrivateUsage]
+    apply_deferrals,
     check_bundled_cross_spawn,
     check_bundled_undici,
+    check_bundled_ws,
     check_docker_args,
     check_docker_base,
     check_docker_debs,
     check_git_clones,
     check_github_actions,
+    check_mruby_manifest,
     check_python_versions,
     check_workflow_downloads,
     docker_base_image,
+    load_deferrals,
     main,
     workflow_files,
 )
+
+
+def test_mruby_manifest_tracks_stable_release(tmp_path: Path) -> None:
+    docker = tmp_path / "docker"
+    docker.mkdir()
+    (docker / "third_party.manifest").write_text(
+        "mruby-4.0.0|https://github.com/mruby/mruby/releases/download/"
+        "4.0.0/mruby-4.0.0.tar.gz|sha256|/opt/mruby-src\n",
+        encoding="utf-8",
+    )
+    result = check_mruby_manifest(tmp_path, lambda _url: ["4.1.0", "4.2.0-rc"])
+    assert (result.current, result.latest, result.outdated) == ("4.0.0", "4.1.0", True)
+
+
+def test_mruby_manifest_deferral_is_loaded_and_applied(tmp_path: Path) -> None:
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "dependency_update_deferrals.json").write_text(
+        json.dumps(
+            {
+                "deferrals": [
+                    {
+                        "surface": "manifest",
+                        "name": "mruby",
+                        "latest": "4.1.0",
+                        "review_by": "2027-01-01",
+                        "reason": "Await target verification.",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    status = DependencyStatus(
+        "manifest", "mruby", "4.0.0", "4.1.0", "docker/third_party.manifest", True
+    )
+
+    [deferred] = apply_deferrals([status], load_deferrals(tmp_path), date(2026, 12, 6))
+
+    assert deferred.deferred and not deferred.outdated
 
 
 def test_github_latest_tag_treats_timeout_as_fetch_failure():
@@ -256,7 +301,7 @@ def test_workflow_downloads_cover_repo_pins() -> None:
     rows = {(s.name, s.current) for s in statuses}
     assert ("zizmor", "1.33.1") in rows
     assert ("rhysd/actionlint", "v1.7.12") in rows
-    assert ("aquasecurity/trivy", "0.76.2") in rows
+    assert ("aquasecurity/trivy", "0.77.0") in rows
 
 
 def test_uvx_statuses_deduplicated_on_name_and_pin(
@@ -434,6 +479,18 @@ def test_check_bundled_undici_reports_required_swap(tmp_path: Path):
     assert not bundled.outdated
     assert "still required" in bundled.note
     assert not by_name["undici"].outdated
+
+
+def test_check_bundled_ws_tracks_pin(tmp_path: Path):
+    (tmp_path / "docker").mkdir()
+    (tmp_path / "docker" / "tools.Dockerfile").write_text(
+        "FROM scratch\nARG WS_VERSION=8.22.0\n", encoding="utf-8"
+    )
+    [status] = check_bundled_ws(
+        tmp_path, fetch_json=lambda _url: {"versions": {"8.22.0": {}, "8.23.1": {}}}
+    )
+    assert (status.name, status.current, status.latest) == ("ws", "8.22.0", "8.23.1")
+    assert status.outdated
 
 
 def test_check_bundled_cross_spawn_tracks_pin(tmp_path: Path):

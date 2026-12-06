@@ -1,10 +1,10 @@
-ARG UV_VERSION=0.13.10
-ARG UV_DIGEST=sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f
+ARG UV_VERSION=0.13.13
+ARG UV_DIGEST=sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af
 # Emscripten SDK stage: digest-pinned, shared with the dashboard tools image
 # so the .mrb/WASM legs use one proven toolchain. ARGs used in FROM must be
 # declared before the first FROM.
-ARG EMSDK_VERSION=7.0.1
-ARG EMSDK_DIGEST=sha256:73aece2e0ab748487945ad117b79fc4d277e9f656e54fc800a9b1a0a6562715b
+ARG EMSDK_VERSION=7.0.3
+ARG EMSDK_DIGEST=sha256:703408bd4840c3e2be1a774b7887bd2f70371e4be59c797a3de04e5e09144a11
 # SDCC is built from the pinned upstream source release: Debian/Ubuntu
 # packages drop the PIC device files under device/non-free, so the apt
 # build cannot target pic14/pic16 at all. Upstream labels the PIC ports
@@ -18,7 +18,7 @@ FROM emscripten/emsdk:${EMSDK_VERSION}@${EMSDK_DIGEST} AS emscripten
 # and linker both when the device libraries build and when sdcc later
 # compiles PIC firmware. All upstream ports are built so renamed/disabled
 # configure flags across sdcc releases cannot break the image.
-FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS sdcc
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS sdcc
 ARG SDCC_VERSION
 ARG SDCC_SHA256
 ARG DEBIAN_FRONTEND=noninteractive
@@ -64,7 +64,7 @@ RUN printf '%s\n' \
     && rm -f /tmp/pic16hv753-smoke*
 
 # ubuntu:26.04 (resolute)
-FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG IMAGE_REVISION=unknown
@@ -81,10 +81,9 @@ ARG ESP_QEMU_SHA256=fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8
 ARG CPPCHECK_VERSION=2.22.0-1
 ARG CPPCHECK_DEB_URL=https://snapshot.debian.org/archive/debian/20261007T000000Z/pool/main/c/cppcheck/cppcheck_2.22.0-1_amd64.deb
 ARG CPPCHECK_DEB_SHA256=936dbeba9e147b2e9255c44b3c59c37f33373f118a271aac05799c85a45795c5
-# mruby/c capability pins: mruby 4.0.0 builds the mrbc bytecode compiler;
+# mruby/c capability pins: third_party.manifest pins the mrbc bytecode compiler;
 # mruby/c tracks a master commit because release4.0.0 predates the AVR,
 # ESP32 and RP2040 HALs and the feature-off macros the gates need.
-ARG MRUBY_VERSION=4.0.0
 ARG MRUBYC_REF=2dec4802b09be1fc12f388d3c9267ffd9dc6c404
 # Zephyr policy: non-Nordic Zephyr builds pin Canonical's Zephyr 26.04
 # LTS distribution — the Canonical-maintained fork of upstream Zephyr 4.4
@@ -257,15 +256,17 @@ RUN test -x /opt/emsdk/upstream/emscripten/emcc \
 # CVE-2026-109869, CVE-2026-87018); patched in place via a
 # sha256-verified tarball swap — and fail the build if a landed
 # version is still vulnerable.
-ARG UNDICI_VERSION=6.29.1
-# sha256 of https://registry.npmjs.org/undici/-/undici-6.29.1.tgz
-ARG UNDICI_SHA256=29c4b8e0b2d86cb8795571c1959012ce057a14ecfd34858335f47c31e770a04f
+ARG UNDICI_VERSION=6.29.2
+# sha256 of https://registry.npmjs.org/undici/-/undici-6.29.2.tgz
+ARG UNDICI_SHA256=34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76fb
 # Emscripten tooling in the emsdk stage vendors cross-spawn 7.0.6
 # (CVE-2026-137199); patched in place below from a sha256-verified registry
 # tarball until the emsdk stage rebases onto a fixed version.
-ARG CROSS_SPAWN_VERSION=7.1.0
-# sha256 of https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.0.tgz
-ARG CROSS_SPAWN_SHA256=45f2ecc5c1000c8043132b2b69fede0148a67d90ff07ce3eac8da7c74c2d3aa2
+ARG CROSS_SPAWN_VERSION=7.1.2
+# sha256 of https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz
+ARG CROSS_SPAWN_SHA256=0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101
+ARG WS_VERSION=8.23.1
+ARG WS_SHA256=86236e8c3cc4fd2d136d413670efb5b105ebddfbda975f1143b8b0429d584ade
 RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
         test -d "$npm_root/undici" \
         && curl --fail --location --silent --show-error \
@@ -292,7 +293,18 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
         && tar -xzf /tmp/cross-spawn.tgz -C "${target}" --strip-components=1 \
         && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json"; \
     done < /tmp/cross-spawn.list \
-    && rm -f /tmp/cross-spawn.tgz /tmp/cross-spawn.list
+    && rm -f /tmp/cross-spawn.tgz /tmp/cross-spawn.list \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/ws.tgz "https://registry.npmjs.org/ws/-/ws-${WS_VERSION}.tgz" \
+    && echo "${WS_SHA256}  /tmp/ws.tgz" | sha256sum --check \
+    && target=/opt/emsdk/upstream/emscripten/node_modules/ws \
+    && test -f "${target}/package.json" \
+    && rm -rf "${target}" \
+    && mkdir -p "${target}" \
+    && tar -xzf /tmp/ws.tgz -C "${target}" --strip-components=1 \
+    && grep -F "\"version\": \"${WS_VERSION}\"" "${target}/package.json" \
+    && rm -f /tmp/ws.tgz
 
 # cppcheck (static analysis gate tool) from the checksum-pinned Debian sid
 # .deb: the sid pin reaches upstream 2.22 while the resolute apt channel is

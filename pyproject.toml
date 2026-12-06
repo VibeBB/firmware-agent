@@ -1,6 +1,6 @@
 [project]
 name = "firmware-agent"
-version = "1.2.2"
+version = "1.3.0"
 description = "OpenHands plugin for firmware development (MCU, pin map, peripherals, power modes) gated by build, netlist match, flash/RAM budget, static analysis, and QEMU simulation"
 license = "BSD-3-Clause"
 requires-python = ">=3.12"
@@ -18,7 +18,7 @@ dev = [
     "pytest-xdist>=3",
     "ruff>=0.16",
 ]
-sdk-check = ["openhands-sdk==1.65.0", "openhands-tools==1.65.0"]
+sdk-check = ["openhands-sdk==1.66.0", "openhands-tools==1.66.0"]
 
 [build-system]
 requires = ["hatchling"]
@@ -28,7 +28,7 @@ build-backend = "hatchling.build"
 packages = ["src/firmware"]
 
 [tool.uv]
-required-version = "==0.13.10"
+required-version = "==0.13.13"
 default-groups = ["dev", "sdk-check"]
 
 [tool.ruff]

@@ -9,6 +9,10 @@ under `images_skipped`) and mark the payload with
 `vision_review_required` + `vision_hint`. Unknown tools and exceptions
 return `{"verdict": "fail", "detail": ...}` with `isError` set.
 
+All firmware liaison (`firmware_ux_*`) and VRP (`firmware_record_*`,
+`firmware_records_*`) tools, and all tools that write, require the absolute `workspace` path of the
+selected conversation workspace within the tools mount.
+
 | tool | inputs | result / side effects | read-only |
 | --- | --- | --- | --- |
 | `firmware_doctor` | — | toolchain probe checks | yes |
@@ -30,8 +34,8 @@ return `{"verdict": "fail", "detail": ...}` with `isError` set.
 | `firmware_profile` | `profile` | bundled MCU profile JSON | yes |
 | `firmware_render` | `contract_path`, `out_dir`, `views[]` (`pinmap`, `report`, `sim`, `hcp`) | renders selected views; report reruns static gates, sim re-evaluates `sim-*.log` (never runs QEMU); `render_errors` on failure | no |
 | `firmware_hcp` | `chart_path`, `out_dir` | validate `flow` / `*.hcp.json`; writes `<name>.hcp`, `.hcp.svg`, `.hcp.png`, `.hcp-lint.json`; `lint_findings` in payload | no |
-| `firmware_ux_inbox` | `workspace` (opt) | SLP v2 inbox: requests classified `new`/`stale`/`blocked`/`answered`, `malformed[]`, `other_targets`, `open` | yes |
-| `firmware_ux_respond` | `request`, `status`, `reason`, `artifacts[]`, `gate_verdicts[{gate,verdict}]` (pass/fail/unknown), `decision_refs[]`, `impression_refs[]`, `questions_for_user[]`, `report_paths[]`, `workspace` (opt) | validates and atomically writes `liaison/<id>.ux-response.json`; `replaced` on re-answer | no |
+| `firmware_ux_inbox` | `workspace` | SLP v2 inbox: requests classified `new`/`stale`/`blocked`/`answered`, `malformed[]`, `other_targets`, `open` | yes |
+| `firmware_ux_respond` | `request`, `status`, `reason`, `artifacts[]`, `gate_verdicts[{gate,verdict}]` (pass/fail/unknown), `decision_refs[]`, `impression_refs[]`, `questions_for_user[]`, `report_paths[]`, `workspace` | validates and atomically writes `liaison/<id>.ux-response.json`; `replaced` on re-answer | no |
 | `firmware_record_decision` | VRP decision fields | appends to `observations/firmware/decisions.jsonl` | no |
 | `firmware_record_impression` | VRP impression fields (≥400 chars, ≥3 sentences) | appends to `impressions.jsonl` | no |
 | `firmware_record_vision_review` | VRP vision fields (`image_path` or `source_event_id`, `reviewer`) | appends to `vision-reviews.jsonl` | no |

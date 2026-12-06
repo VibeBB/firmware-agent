@@ -1,6 +1,6 @@
 # name|url|sha256|dest — checksum-pinned source archives
 # mruby/mrubyc: bytecode compiler and C runtime
-mruby-4.0.0|https://github.com/mruby/mruby/archive/refs/tags/4.0.0.tar.gz|e2ea271dbed14e9f2b33df773ae447b747dbc242ce2675022c0a57efea85a7b4|/opt/mruby-src
+mruby-4.1.0|https://github.com/mruby/mruby/releases/download/4.1.0/mruby-4.1.0.tar.gz|d3f2e4e28b1442f0cafdfa1adf9abdc088611faa7d5833fab66c306fc0b8de15|/opt/mruby-src
 mrubyc|https://github.com/mrubyc/mrubyc/archive/2dec4802b09be1fc12f388d3c9267ffd9dc6c404.tar.gz|0860de6a2b4e8adf682e14f3e0f1df7114abdb8749be23ea39cf0133f5b16b84|/opt/mrubyc
 # Canonical Zephyr 26.04 LTS (non-Nordic builds): the zephyr tree is the
 # Canonical-maintained fork pinned by zephyr-manifest@26.04.0

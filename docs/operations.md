@@ -1,5 +1,18 @@
 # Operations
 
+## 2026-12-06 bundled Node dependency deferrals
+
+The exact audited IDs in the bundled Node block of `.trivyignore`
+expire **2026-12-20**. The affected packages are tar 7.5.16.
+Source: Emscripten SDK 7.0.3 bundled npm.
+
+The tar fixes require 7.5.24, 8.0.0, or 8.0.2 depending on the ID.
+Forcing tar 8 into npm is incompatible.
+Track https://github.com/emscripten-core/emsdk/releases.
+Re-scan on an upstream release or by the expiration date, whichever
+comes first, and remove these entries once a compatible bundle clears
+the findings. This does not change npm internals or the remaining gate.
+
 ## Release process
 
 Set up the `production` environment with at least one required reviewer,

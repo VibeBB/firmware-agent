@@ -260,6 +260,12 @@ def test_cli_and_mcp_round_trip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     _write_request(tmp_path, _request("round-trip"))
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
     assert cli.main(["ux", "inbox", "--workspace", str(tmp_path)]) == 1  # open work
+    with pytest.raises(ValueError, match="workspace must be the absolute path"):
+        mcp_server.dispatch("firmware_ux_inbox", {})
+    selected = tmp_path / "selected"
+    selected.mkdir()
+    status = mcp_server.dispatch("firmware_records_status", {"workspace": str(selected)})
+    assert status["records_dir"] == str(selected / "observations" / "firmware")
     payload = mcp_server.dispatch("firmware_ux_inbox", {"workspace": str(tmp_path)})
     assert _states(payload)["round-trip"] == "new"
     fields = tmp_path / "answer.json"

@@ -61,6 +61,8 @@ def test_power_export_fails_closed_on_a_bad_contract(tmp_path: Path) -> None:
 
 def test_mcp_power_export(kettle: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(kettle.parent))
-    payload = mcp_server.dispatch("firmware_power_export", {"contract_path": str(kettle)})
+    payload = mcp_server.dispatch(
+        "firmware_power_export", {"workspace": str(kettle.parent), "contract_path": str(kettle)}
+    )
     assert payload["verdict"] == "pass"
     assert (kettle.parent / "fw-reports" / "smart-kettle.fw-power.json").is_file()
