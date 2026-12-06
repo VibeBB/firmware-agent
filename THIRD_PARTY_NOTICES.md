@@ -23,8 +23,9 @@ into `firmware` (ADR-0004).
 | pydantic | `>=2` via `uv.lock` | MIT | Contract models |
 | mcp | `>=2` via `uv.lock` | MIT | MCP server |
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
-| undici | `6.29.1` tarball, sha256 `29c4b8e0b2d86cb8795571c1959012ce057a14ecfd34858335f47c31e770a04f` | MIT | Patches emsdk-bundled npm |
-| cross-spawn | `7.1.0` tarball, sha256 `45f2ecc5c1000c8043132b2b69fede0148a67d90ff07ce3eac8da7c74c2d3aa2` | MIT | Patches emsdk-vendored copy (CVE-2026-137199) |
+| undici | `6.29.2` tarball, sha256 `34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76fb` | MIT | Patches emsdk-bundled npm |
+| cross-spawn | `7.1.2` tarball, sha256 `0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101` | MIT | Patches emsdk-vendored copy (CVE-2026-137199) |
+| ws | 8.23.1 (in-place swap of the emsdk-vendored copy, `WS_VERSION`/`WS_SHA256`) | MIT | Patches Emscripten's bundled runtime |
 | openhands-sdk / openhands-tools | `1.65.0` (sdk-check group) | MIT | Plugin-load verification |
 | mruby | `4.0.0`, sha256 `e2ea271dbed14e9f2b33df773ae447b747dbc242ce2675022c0a57efea85a7b4` | MIT | `mrbc` bytecode compiler (build-time tool) |
 | mruby/c | master `2dec4802b09be1fc12f388d3c9267ffd9dc6c404`, sha256 `0860de6a2b4e8adf682e14f3e0f1df7114abdb8749be23ea39cf0133f5b16b84` | BSD-3-Clause | VM + HAL sources compiled into products (`/opt/mrubyc/REF`) |
@@ -32,7 +33,7 @@ into `firmware` (ADR-0004).
 | Zephyr modules | `cmsis`/`cmsis_6`/`picolibc`/`segger` + HAL modules `stm32`, `atmel`, `microchip`, `nxp`, `renesas`, `rpi_pico`, `silabs`, `ti`, `espressif` — revisions and sha256 in `docker/third_party.manifest` | Apache-2.0 and module licenses | Board support for non-Nordic Zephyr builds |
 | nRF Connect SDK | `v3.4.1` (LTS) `sdk-nrf` sha256 `cc280a045b3941d10867577f02875cac52204b0494f6ccfe71490c75efa739ee` + `sdk-zephyr`/`nrfxlib`/`sdk-hal_nordic` pinned in `docker/third_party.manifest` | Nordic 5-clause / Apache-2.0 | Nordic `west` builds (`/opt/nrf`) |
 | Raspberry Pi Pico SDK | `2.2.0`, sha256 `dbd8db79015aced4ef35cbaa88051b0d451775010d20202e1c7d2bee69c25b35` | BSD-3-Clause | `hal rp2040` cmake builds (`PICO_SDK_PATH`) |
-| Emscripten SDK | `emscripten/emsdk:7.0.1@sha256:73aece2e0ab748487945ad117b79fc4d277e9f656e54fc800a9b1a0a6562715b` | MIT / LLVM | `hal emscripten` WASM legs + `node` runner |
+| Emscripten SDK | `emscripten/emsdk:7.0.3@sha256:703408bd4840c3e2be1a774b7887bd2f70371e4be59c797a3de04e5e09144a11` | MIT / LLVM | `hal emscripten` WASM legs + `node` runner |
 | AVR GCC + avr-libc | Ubuntu 26.04 packages | GPL-3.0 / BSD-3-Clause | `hal avr` builds |
 | SDCC | `4.6.0` source build, sha256 `5fd6a93e5997ce01756868fe35e441095cfb637894a80c262514a634094973b6` (Ubuntu sdcc drops `device/non-free` PIC support, so the tarball is built in a separate stage) | GPL-2.0-or-later | PIC14/PIC16 builds (pic16hv753) |
 | gputils (gpasm/gplink) | Ubuntu 26.04 package | GPL-2.0-or-later | PIC assembler/linker invoked by sdcc |

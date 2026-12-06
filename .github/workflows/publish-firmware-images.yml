@@ -75,14 +75,14 @@ jobs:
       artifact-metadata: write # creates the attestation storage record
       security-events: write # uploads the Trivy SARIF scan to code scanning
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
           disable-telemetry: true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.14"
           cache-suffix: publish
@@ -172,7 +172,7 @@ jobs:
       # first (the java DB is cached for 3 days once downloaded).
       - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
-          version: v0.76.2
+          version: v0.77.0
           cache: true
       - name: Warm Trivy DB caches
         run: |
@@ -182,9 +182,9 @@ jobs:
             for attempt in 1 2 3; do
               # The two download-only flags are mutually exclusive, so the
               # DBs are fetched in two runs inside the same attempt.
-              if docker run --rm -v "$RUNNER_TEMP/$dir:/cache" aquasec/trivy:0.76.2 \
+              if docker run --rm -v "$RUNNER_TEMP/$dir:/cache" aquasec/trivy:0.77.0 \
                   --cache-dir /cache image --download-db-only \
-              && docker run --rm -v "$RUNNER_TEMP/$dir:/cache" aquasec/trivy:0.76.2 \
+              && docker run --rm -v "$RUNNER_TEMP/$dir:/cache" aquasec/trivy:0.77.0 \
                   --cache-dir /cache image --download-java-db-only; then
                 break
               fi
