@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.2 — unreleased
+## 1.3.0 — unreleased
 
 - Update OpenHands SDK/tools to 1.65.0 and refresh locked transitive
   dependencies.

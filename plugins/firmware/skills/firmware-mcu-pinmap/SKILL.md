@@ -1,7 +1,7 @@
 ---
 name: firmware-mcu-pinmap
 description: Choosing an MCU profile and assigning pads — function routing, peripheral instances, reserved and strapping/JTAG pads, pad aliases, and matching the circuit netlist.
-version: 1.2.2
+version: 1.3.0
 license: BSD-3-Clause
 triggers:
   - pin map
