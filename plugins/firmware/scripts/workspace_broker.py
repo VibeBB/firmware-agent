@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, cast
@@ -68,18 +69,37 @@ def plugin_version(plugin_root: Path) -> str:
 
 
 def run_worker(argv: list[str], request: dict[str, object]) -> dict[str, Any]:
+    params = request.get("params")
+    name = cast(dict[str, object], params).get("name") if isinstance(params, dict) else None
+    timeout = 14_400 if isinstance(name, str) and name in {"firmware_gates"} else 900
+    container = f"vibebb-firmware-worker-{uuid.uuid4().hex}" if argv[1:2] == ["run"] else None
+    command = [*argv[:2], "--name", container, *argv[2:]] if container else argv
     try:
         completed = subprocess.run(
-            argv,
+            command,
             input=json.dumps(request),
             stdout=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             check=False,
-            timeout=900,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        raise RuntimeError("tools worker exceeded its 900-second deadline") from None
+        if container is not None:
+            try:
+                subprocess.run(
+                    [argv[0], "rm", "-f", container],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                    timeout=30,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise RuntimeError(
+                    f"tools worker exceeded its {timeout}-second deadline; "
+                    f"could not confirm cleanup of {container}"
+                ) from exc
+        raise RuntimeError(f"tools worker exceeded its {timeout}-second deadline") from None
     if completed.returncode:
         raise RuntimeError(f"tools worker exited with status {completed.returncode}")
     result: object = json.loads(completed.stdout)
