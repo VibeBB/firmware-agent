@@ -665,11 +665,14 @@ def records_search_payload(payload: Mapping[str, object], root: Path | None = No
         return {"verdict": FAIL, "stage": "record", "detail": str(exc)}
 
 
-def profile_payload(profile_id: str) -> Json:
+def profile_payload(profile_id: str, *, summary: bool = False) -> Json:
     try:
         profile = load_profile(profile_id)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "profile", "detail": str(exc)}
     payload: Json = json.loads(profile.model_dump_json())
+    if summary:
+        payload.pop("pads")
+        payload["pad_count"] = len(profile.pads)
     payload["verdict"] = PASS
     return payload

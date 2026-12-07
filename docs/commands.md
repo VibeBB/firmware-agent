@@ -25,7 +25,7 @@ launcher.
 | `sim` | `contract` `--id <sim>` `[--out dir]` | run one declared QEMU simulation; writes `sim-<id>.log`/`sim-<id>.png` |
 | `debug` | `contract` `--id <sim>` `[--elf f] [--break b] [--print e] [--out dir]` | scripted GDB session → `debug-<id>.advisory.json` (advisory) |
 | `request` | `contract` `--target t --risk low|high --change c --rationale r [--net n] [--failing-check g] [--decision-ref id] [--out dir]` | write `*.fw-request.json` v2; high risk needs a decision ref |
-| `profile` | `id` | print a bundled MCU profile (`esp32s3`, `rp2040`) |
+| `profile` | `id` [`--summary`] | print a bundled MCU profile (`esp32s3`, `rp2040`); summary omits pads |
 | `record` | `decision|impression|vision-review|status` `--json <file>` | append a VRP record or print records status |
 | `render` | `contract` `[--out dir] [--view pinmap|report|sim|hcp]` | render PNGs; `report` reruns static gates, `sim` re-evaluates `sim-*.log` and never runs QEMU; `hcp` needs a `flow` section |
 | `hcp` | `chart` `[--out dir]` | validate a contract `flow` section or standalone `*.hcp.json`; writes `<name>.hcp`, `.hcp.svg`, `.hcp.png`, `.hcp-lint.json` |

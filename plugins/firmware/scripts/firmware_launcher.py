@@ -48,6 +48,7 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 import firmware_release_image  # noqa: E402
+import workspace_broker  # noqa: E402
 
 _MODULES = {"mcp_server": "firmware.mcp_server"}
 _CONTAINER_SRC = "/plugin-src"
@@ -387,7 +388,14 @@ def _container_user() -> str:
     return f"{os.getuid()}:{os.getgid()}"
 
 
-def docker_argv(image: str, source: Path | None, inner_argv: list[str]) -> list[str]:
+def docker_argv(
+    image: str,
+    source: Path | None,
+    inner_argv: list[str],
+    *,
+    broker: bool = False,
+    workspace_path: Path | None = None,
+) -> list[str]:
     workdir = os.environ.get("OPENHANDS_PROJECT_DIR") or os.getcwd()
     cwd = Path.cwd()
     inside = cwd == Path(workdir) or Path(workdir) in cwd.parents
@@ -405,12 +413,19 @@ def docker_argv(image: str, source: Path | None, inner_argv: list[str]) -> list[
         "no-new-privileges",
         "--user",
         _container_user(),
-        "-v",
-        f"{workdir}:{workdir}",
-        "-w",
-        str(cwd) if inside else workdir,
+        *(
+            workspace_broker.workspace_args(workspace_path)
+            if broker
+            else [
+                "-v",
+                f"{workdir}:{workdir}",
+                "-w",
+                str(cwd) if inside else workdir,
+            ]
+        ),
     ]
-    argv += ["-e", f"OPENHANDS_PROJECT_DIR={workdir}"]
+    if not broker:
+        argv += ["-e", f"OPENHANDS_PROJECT_DIR={workdir}"]
     if source is not None:
         argv += ["-v", f"{source}:{_CONTAINER_SRC}:ro", "-e", f"PYTHONPATH={_CONTAINER_SRC}"]
     for key, value in os.environ.items():
@@ -452,8 +467,33 @@ def _no_image(argv: list[str]) -> int:
     return 1
 
 
+def _serve_mcp() -> int:
+    plugin_root = Path(__file__).resolve().parents[1]
+
+    def command(workspace: Path | None) -> list[str]:
+        docker = shutil.which("docker")
+        if docker is None:
+            raise RuntimeError("MCP tools require Docker on PATH")
+        pin = image_pin(plugin_root)
+        if pin is None:
+            raise RuntimeError("no tools image is pinned")
+        image = pin["ref"]
+        _ensure_image(pin, pull=True, override=bool(os.environ.get("FIRMWARE_TOOLS_IMAGE")))
+        return docker_argv(
+            image,
+            None,
+            ["python", *workspace_broker.worker_args(_MODULES["mcp_server"])],
+            broker=True,
+            workspace_path=workspace,
+        )
+
+    return workspace_broker.serve("firmware", workspace_broker.plugin_version(plugin_root), command)
+
+
 def main() -> int:
     argv = sys.argv[1:]
+    if argv and argv[0] == "mcp_server":
+        return _serve_mcp()
     if not argv:
         print(
             "usage: firmware_launcher.py {mcp_server|prewarm|<firmware cli args...>}",
