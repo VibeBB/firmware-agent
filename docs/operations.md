@@ -1,5 +1,10 @@
 # Operations
 
+AgentCanvas with OpenHands SDK 1.66 has a 300-second MCP client deadline.
+Run gates or solver jobs expected to take longer through the plugin CLI
+from the selected workspace. MCP workers have a 240-second execution budget
+so timed-out calls leave time for cleanup before the client deadline.
+
 ## AgentCanvas MCP workspace binding
 
 Every MCP tool call requires the absolute path of a workspace registered in

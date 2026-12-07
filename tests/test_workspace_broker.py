@@ -11,9 +11,7 @@ from types import ModuleType
 import pytest
 
 
-@pytest.mark.parametrize(
-    ("tool", "deadline"), [("firmware_gates", 14_400), ("firmware_doctor", 900)]
-)
+@pytest.mark.parametrize(("tool", "deadline"), [("firmware_gates", 240), ("firmware_doctor", 240)])
 def test_worker_deadline_and_container_cleanup(
     monkeypatch: pytest.MonkeyPatch, tool: str, deadline: int
 ) -> None:
@@ -34,7 +32,8 @@ def test_worker_deadline_and_container_cleanup(
     assert limit == deadline
     assert command[2] == "--name"
     assert cleanup == ["docker", "rm", "-f", command[3]]
-    assert cleanup_limit == 30
+    assert cleanup_limit == 15
+    assert limit + cleanup_limit < 300
 
 
 @pytest.mark.parametrize(

@@ -69,9 +69,7 @@ def plugin_version(plugin_root: Path) -> str:
 
 
 def run_worker(argv: list[str], request: dict[str, object]) -> dict[str, Any]:
-    params = request.get("params")
-    name = cast(dict[str, object], params).get("name") if isinstance(params, dict) else None
-    timeout = 14_400 if isinstance(name, str) and name in {"firmware_gates"} else 900
+    timeout = 240
     container = f"vibebb-firmware-worker-{uuid.uuid4().hex}" if argv[1:2] == ["run"] else None
     command = [*argv[:2], "--name", container, *argv[2:]] if container else argv
     try:
@@ -92,7 +90,7 @@ def run_worker(argv: list[str], request: dict[str, object]) -> dict[str, Any]:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     check=False,
-                    timeout=30,
+                    timeout=15,
                 )
             except (OSError, subprocess.TimeoutExpired) as exc:
                 raise RuntimeError(
