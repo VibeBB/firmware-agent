@@ -16,7 +16,7 @@ def test_worker_deadline_and_container_cleanup(
     monkeypatch: pytest.MonkeyPatch, tool: str, deadline: int
 ) -> None:
     scripts = Path(__file__).resolve().parents[1] / "plugins/firmware/scripts"
-    monkeypatch.syspath_prepend(str(scripts))
+    monkeypatch.setattr(sys, "path", [str(scripts), *sys.path])
     broker = importlib.import_module("workspace_broker")
     calls: list[tuple[list[str], int]] = []
 
@@ -70,7 +70,11 @@ def test_mcp_workspace_binding(
     monkeypatch.setattr(sys, "path", [str(scripts), *sys.path])
     module: ModuleType = importlib.import_module("firmware_launcher")
     development = selection in {"development_source", "checkout_source"}
-    monkeypatch.setattr(module, "_checkout_layout", lambda _root: development)
+
+    def _checkout_layout(_root: Path) -> bool:
+        return development
+
+    monkeypatch.setattr(module, "_checkout_layout", _checkout_layout)
     checkout = tmp_path / "checkout"
     if selection == "checkout_source":
         plugin = checkout / "plugins/firmware"
