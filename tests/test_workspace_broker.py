@@ -14,6 +14,7 @@ import pytest
     "selection",
     [
         "valid",
+        "development_source",
         "managed",
         "custom",
         "unregistered_managed",
@@ -41,6 +42,13 @@ def test_mcp_workspace_binding(
     scripts = Path(__file__).resolve().parents[1] / "plugins/firmware/scripts"
     monkeypatch.setattr(sys, "path", [str(scripts), *sys.path])
     module: ModuleType = importlib.import_module("firmware_launcher")
+    development = selection == "development_source"
+    monkeypatch.setattr(module, "_checkout_layout", lambda _root: development)
+    source = tmp_path / "override-src"
+    package = source / "firmware"
+    package.mkdir(parents=True)
+    (package / "__init__.py").touch()
+    monkeypatch.setenv("FIRMWARE_SRC", str(source))
     home = tmp_path / "home"
     workspace_parent = tmp_path / "projects"
     project = workspace_parent / "chosen workspace"
@@ -94,6 +102,7 @@ def test_mcp_workspace_binding(
     monkeypatch.chdir(registry_parent)
     choices: dict[str, object] = {
         "valid": str(project),
+        "development_source": str(project),
         "custom": str(managed),
         "managed": str(managed),
         "unregistered_managed": str(unregistered_managed),
@@ -120,7 +129,7 @@ def test_mcp_workspace_binding(
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request) + "\n"))
     monkeypatch.setattr(sys, "argv", ["firmware_launcher.py", "mcp_server"])
     launched: list[list[str]] = []
-    pin: dict[str, object] = {"ref": "tools:test", "release_verified": True}
+    pin: dict[str, object] = {"ref": "tools:test", "release_verified": not development}
 
     def image(_root: Path) -> dict[str, object]:
         return pin
@@ -147,11 +156,18 @@ def test_mcp_workspace_binding(
     monkeypatch.setattr(module.workspace_broker, "run_worker", run)
     assert module.main() == 0
     result = json.loads(capsys.readouterr().out)["result"]
-    if selection in {"valid", "managed", "custom"}:
-        project = managed if selection != "valid" else project
+    if selection in {"valid", "managed", "custom", "development_source"}:
+        project = managed if selection in {"managed", "custom"} else project
         assert result == {"content": []}
         [command] = launched
-        assert command.count("--mount") == 1 and "-v" not in command
+        assert command.count("--mount") == 1
+        if development:
+            container_source = module._CONTAINER_SRC
+            assert command.count("-v") == 1
+            assert command[command.index("-v") + 1] == f"{source}:{container_source}:ro"
+            assert f"PYTHONPATH={container_source}" in command
+        else:
+            assert "-v" not in command
         assert (
             command[command.index("--mount") + 1] == f"type=bind,source={project},target={project}"
         )
