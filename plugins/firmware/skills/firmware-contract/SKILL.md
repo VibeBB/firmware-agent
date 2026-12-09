@@ -1,7 +1,7 @@
 ---
 name: firmware-contract
 description: Field-by-field reference for <name>.fw.json — mcu, circuit link, pins, peripherals, power, build, analysis, simulations — and the validation rules each field is held to.
-version: 1.3.0
+version: 1.3.1
 license: BSD-3-Clause
 triggers:
   - fw.json

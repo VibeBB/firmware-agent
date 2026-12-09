@@ -80,7 +80,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     hcp.add_argument("chart", type=Path, help="*.fw.json contract or *.hcp.json chart")
     hcp.add_argument("--out", type=Path)
-    sub.add_parser("profile").add_argument("id")
+    profile = sub.add_parser("profile")
+    profile.add_argument("id")
+    profile.add_argument("--summary", action="store_true", help="omit detailed pads")
     record = sub.add_parser("record", help="append a VibeBB Record Protocol record")
     record.add_argument(
         "kind",
@@ -192,7 +194,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not isinstance(fields, dict):
             parser.error("ux respond --json must be a JSON object")
         return _emit(service.ux_respond_payload(args.workspace, cast(dict[str, object], fields)))
-    return _emit(service.profile_payload(args.id))
+    return _emit(service.profile_payload(args.id, summary=args.summary))
 
 
 if __name__ == "__main__":

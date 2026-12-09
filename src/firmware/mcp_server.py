@@ -151,8 +151,8 @@ TOOLS: dict[str, tuple[str, dict[str, object], bool]] = {
         False,
     ),
     "firmware_profile": (
-        "Show a bundled MCU profile (pads, functions, memory regions)",
-        _schema({"profile": {"type": "string"}}, ["profile"]),
+        "Summarize a bundled MCU profile; full includes pad functions",
+        _schema({"profile": {"type": "string"}, "full": {"type": "boolean"}}, ["profile"]),
         True,
     ),
     "firmware_render": (
@@ -478,7 +478,9 @@ def dispatch(name: str, arguments: dict[str, object]) -> service.Json:
             root=root,
             decision_refs=_strs(arguments, "decision_refs"),
         ),
-        "firmware_profile": lambda: service.profile_payload(_str(arguments, "profile")),
+        "firmware_profile": lambda: service.profile_payload(
+            _str(arguments, "profile"), summary=arguments.get("full") is not True
+        ),
         "firmware_record_decision": lambda: service.record_write_payload(
             "decision", arguments, root
         ),

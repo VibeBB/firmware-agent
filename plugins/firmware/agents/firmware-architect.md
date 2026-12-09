@@ -68,8 +68,8 @@ Loop:
    uses. Ask the circuit agent (`python -m circuit firmware-export`, MCP
    `circuit_firmware_export`) for `<design>.firmware.json`; never guess
    nets from a schematic picture.
-2. Read the MCU profile (`firmware profile <id>`, MCP
-   `firmware_profile`) and assign every signal a pad whose function list
+2. Read the MCU profile (`firmware profile <id>`, or MCP
+   `firmware_profile` with `full: true`) and assign every signal a pad whose function list
    routes the peripheral role. Acknowledge strapping/JTAG pads explicitly
    and write a `rationale` for every non-obvious choice.
 3. Declare peripherals (kind + instance), power modes (current, duty,

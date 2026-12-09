@@ -8,7 +8,7 @@ from typing import Any
 import mcp.types
 import pytest
 
-from firmware import mcp_server, service
+from firmware import cli, mcp_server, service
 
 
 def _call_result(name: str, arguments: dict[str, object]) -> mcp.types.CallToolResult:
@@ -25,6 +25,19 @@ def _call_result(name: str, arguments: dict[str, object]) -> mcp.types.CallToolR
 def _payload(result: mcp.types.CallToolResult) -> dict[str, Any]:
     assert isinstance(result.content[0], mcp.types.TextContent)
     return json.loads(result.content[0].text)
+
+
+def test_profile_summary_and_full_profile(capsys: pytest.CaptureFixture[str]) -> None:
+    arguments: dict[str, object] = {"profile": "rp2040"}
+    summary = _payload(_call_result("firmware_profile", arguments))
+    full = _payload(_call_result("firmware_profile", {**arguments, "full": True}))
+    assert summary["verdict"] == full["verdict"] == "pass"
+    assert "pads" not in summary
+    assert summary["pad_count"] == len(full["pads"])
+    assert cli.main(["profile", "rp2040", "--summary"]) == 0
+    assert json.loads(capsys.readouterr().out) == summary
+    assert cli.main(["profile", "rp2040"]) == 0
+    assert json.loads(capsys.readouterr().out) == full
 
 
 def test_unknown_tool_returns_transport_error() -> None:

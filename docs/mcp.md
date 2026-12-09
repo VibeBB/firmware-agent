@@ -31,7 +31,7 @@ selected conversation workspace within the tools mount.
 | `firmware_sim` | `contract_path`, `out_dir`, `simulation` | one QEMU run → `SimResult`, `sim-<id>.log`, `sim-<id>.png` | no |
 | `firmware_debug` | `contract_path`, `out_dir`, `simulation`, `elf`, `breaks`, `prints` | `debug-*.advisory.json` (never changes a verdict) | no |
 | `firmware_request` | `contract_path`, `out_dir`, `target`, `risk`, `change`, `rationale`, `nets`, `failing_checks`, `decision_refs` | `<design>.<id>.fw-request.json` v2 (hashed inputs; high risk needs a decision ref) | no |
-| `firmware_profile` | `profile` | bundled MCU profile JSON | yes |
+| `firmware_profile` | `profile`, `full` | MCU profile summary; `full: true` includes pad functions | yes |
 | `firmware_render` | `contract_path`, `out_dir`, `views[]` (`pinmap`, `report`, `sim`, `hcp`) | renders selected views; report reruns static gates, sim re-evaluates `sim-*.log` (never runs QEMU); `render_errors` on failure | no |
 | `firmware_hcp` | `chart_path`, `out_dir` | validate `flow` / `*.hcp.json`; writes `<name>.hcp`, `.hcp.svg`, `.hcp.png`, `.hcp-lint.json`; `lint_findings` in payload | no |
 | `firmware_ux_inbox` | `workspace` | SLP v2 inbox: requests classified `new`/`stale`/`blocked`/`answered`, `malformed[]`, `other_targets`, `open` | yes |

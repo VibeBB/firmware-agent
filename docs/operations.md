@@ -1,5 +1,23 @@
 # Operations
 
+AgentCanvas with OpenHands SDK 1.66 has a 300-second MCP client deadline.
+Run gates or solver jobs expected to take longer through the plugin CLI
+from the selected workspace. MCP workers have a 240-second execution budget
+so timed-out calls leave time for cleanup before the client deadline.
+
+## AgentCanvas MCP workspace binding
+
+Every MCP tool call requires the absolute path of a workspace registered in
+`$HOME/.openhands/workspaces.json` by default. Custom deployments can set
+`OH_PERSISTENCE_DIR` in the broker process through operator-controlled
+configuration; the bundled MCP configuration does not expand it from
+conversation secrets. The registry includes registered projects within the
+state's `agent-canvas/workspaces` directory.
+The launcher rejects missing, unregistered,
+parent and symlink paths. The Docker worker binds only that workspace.
+This binding is not authenticated per conversation: the model can name any
+registered workspace. Do not register workspaces that this agent must not access.
+
 ## 2026-12-06 bundled Node dependency deferrals
 
 The exact audited IDs in the bundled Node block of `.trivyignore`
