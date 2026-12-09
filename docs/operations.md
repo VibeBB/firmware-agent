@@ -386,3 +386,9 @@ latest npm release — 12.2.2 — vendors the fixed 6.29.1, which is what
   Python lockfiles regenerated with current compatible transitive versions.
   Full changelog review:
   [SDK v1.65.0 feature evaluation](research/sdk-v1.65.0-feature-evaluation.md).
+
+- 2026-12-10: Dependency sweep. sdk/tools `==1.66.0` -> `==1.67.0`,
+  codeql-action v4.39.5 -> v4.39.6; Python lockfiles regenerated without a
+  broad transitive upgrade. Ubuntu 27.04 is recorded as a deferral pending release/toolchain validation.
+  Full changelog review:
+  [SDK v1.67.0 feature evaluation](research/sdk-v1.67.0-feature-evaluation.md).

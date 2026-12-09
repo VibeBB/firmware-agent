@@ -41,7 +41,7 @@
   adopt containerd image export, Node lockfile parsing, and secret detection
   fixes through the binary update. Keep existing scanners, severities, and
   exception handling; the new crypto scanner is not enabled.
-- [OpenHands SDK and tools 1.66.0](https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.66.0):
+- [OpenHands SDK and tools 1.67.0](https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.67.0):
   adopt the pause and condensation fixes for SDK conversations, URL-safe
   Fernet derivation, and fail-closed settings reads in server builds. Existing
   encrypted tokens retain the same key bytes. Keep the configured models and

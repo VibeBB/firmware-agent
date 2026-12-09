@@ -18,7 +18,18 @@ while IFS='|' read -r name url sha dest; do
         mkdir -p "$dest"
         git init -q "$dest"
         git -C "$dest" remote add origin "$url"
-        git -C "$dest" fetch --depth 1 origin "$sha"
+        fetched=0
+        for attempt in 1 2 3; do
+            if timeout 900 git -C "$dest" \
+                -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=120 \
+                fetch --depth 1 origin "$sha"; then
+                fetched=1
+                break
+            fi
+            echo "git fetch attempt $attempt failed for $name" >&2
+            [[ "$attempt" == 3 ]] || sleep $((attempt * 30))
+        done
+        [[ "$fetched" == 1 ]] || exit 1
         git -C "$dest" -c advice.detachedHead=false checkout -q FETCH_HEAD
         actual=$(git -C "$dest" rev-parse HEAD)
         [[ "$actual" == "$sha" ]] || {
