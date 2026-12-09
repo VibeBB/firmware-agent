@@ -1,0 +1,340 @@
+{
+  "repo_notes": [
+    {
+      "content": "firmware is the embedded software specialist: firmware contracts, MCU pinmaps, Zephyr/nRF Connect/SDCC build lanes, mruby/c integration, HCP charts, static analysis, simulation, debug evidence, security/SBOM, and production artifacts. UX-creator (`ux`) coordinates ten sister plugins: `bard` for sound, `circuit` for electrical design, `dashboard` for operator UI, `doc` for documentation, `firmware` for embedded software, `fpga` for programmable logic, `mech` for mechanical design, `prodeng` for manufacturing, `sim` for analysis, and `wire` for harnesses. Treat this repository as one member of that family, not as a standalone product; document its owned inputs, outputs, and responsibilities before describing shared infrastructure.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "The authority boundary is strict: the authored `<name>.fw.json` contract is truth. Generated projections, reports, liaison replies, rendered media, and observation logs are derived evidence. Never present a generated file as something humans may patch in place; the correction belongs in the authoritative input followed by regeneration.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "Only deterministic gates may emit `pass`, `fail`, or `unknown`. `unknown` is not a soft pass: missing tools, missing evidence, stale hashes, unparsable output, or unsupported data fail closed according to the repository rules. LLM prose, impressions, vision reviews, critic comments, and blind reviews are advisory evidence only and can identify gaps, never promote `fail` or `unknown` to `pass`.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "Sibling cooperation is file- and protocol-based, not package imports. Use the documented interchange envelope/provenance sidecars, SLP v2 request/response files, hash-bound artifact references, and VRP v2 append-only JSONL records. A response being structurally present is not the same as the requested work being complete; reconcile status, artifact hashes, gates, and record evidence before describing completion.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "The OpenHands/AgentCanvas plugin under `plugins/firmware/` is mostly declarative Markdown, hooks, and small launchers. Agent and command prompts orchestrate work but do not own product logic. Sub-agents are invoked through the SDK task mechanism and do not automatically inherit plugin hooks, so hook declarations repeated in agent frontmatter are intentional rather than redundant.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "Plugin execution is Docker-only through `plugins/firmware/scripts/firmware_launcher.py`. The host-side launcher is a stdlib shim that resolves the pinned tools image and execs the real CLI inside it; do not describe host Python or host domain tools as an automatic fallback.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "Passing unit tests or static gates proves only the exact artifact and tool lane that ran. It does not prove physical hardware, production readiness, sister artifacts outside the declared inputs, or unreleased image provenance.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "Release trust is a chain: source tag and version PR, SHA-tagged candidate image, deterministic gates, SBOM, attestation, and approved production promotion. Checked-in development digest locks are convenience pins and must not be rewritten by hand unless the repository explicitly says so.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "The highest-risk documentation error is treating compiled firmware, QEMU output, or advisory GDB text as physical-device proof. Also respect the SDK LTS split and the ownership boundary in which UX authors mruby API semantics while firmware implements them.",
+      "author": "VibeBB maintainers"
+    },
+    {
+      "content": "Write the wiki as accurate engineering documentation, not marketing. Cite concrete paths such as `src/firmware/`, `plugins/firmware/`, `docs/`, `tests/`, `examples/`, `scripts/`, and `docker/` when they exist. Distinguish implemented behavior from design intent or roadmap, preserve the repository's English-first style, and do not claim that diagrams, plugin installation, or a scoped gate prove end-to-end product acceptance.",
+      "author": "VibeBB maintainers"
+    }
+  ],
+  "pages": [
+    {
+      "title": "Overview",
+      "purpose": "Front-door explanation of firmware-agent: what product or agent capability it provides, who uses it, what inputs it owns, what evidence it emits, and how it fits the VibeBB family.",
+      "page_notes": [
+        "Primary sources: `README.md`, `AGENTS.md`, `docs/README.md`, `docs/architecture.md`, `docs/contracts.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "Keep the overview concise and factual. The repository's role is the embedded firmware, pinmap, mruby/c, and verification specialist; do not broaden it into the whole VibeBB family or repeat every protocol detail that belongs on child pages.",
+        "Link readers to the two overview children first, then to Contracts and Data Flow for authority boundaries, Core Engine for implementation, and Verification, Delivery, and Knowledge for evidence and operational limits."
+      ]
+    },
+    {
+      "title": "Product Role and End-to-End Workflow",
+      "purpose": "Trace the end-to-end workflow of the `firmware` plugin from user intent or sister input through authoring, gates, generated outputs, review evidence, and handoff.",
+      "page_notes": [
+        "Primary sources: `docs/workflow.md`, `docs/architecture.md`, `plugins/firmware/commands/design.md`, `plugins/firmware/commands/gates.md`, `plugins/firmware/agents/firmware-architect.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "Keep pinmap generation, contract validation, build/static analysis, simulation, debug advisory evidence, mruby/c generation, HCP charting, production artifacts, and hardware validation distinct. A static or simulated result does not prove behavior on physical hardware.",
+        "Show the workflow as a chain of artifacts and decisions rather than a directory listing. Identify where a human interview or approval is required, where an SDK task sub-agent acts, and where deterministic code takes over."
+      ],
+      "parent": "Overview"
+    },
+    {
+      "title": "Repository Map and Conventions",
+      "purpose": "Explain the top-level layout, naming conventions, language split, documentation map, ownership boundaries, and contribution rules that a newcomer must know before editing.",
+      "page_notes": [
+        "Primary sources: `AGENTS.md`, `README.md`, `pyproject.toml`, `docs/development.md`, `docs/README.md`, `.github/PULL_REQUEST_TEMPLATE.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "Do not reduce this page to a recursive file listing. Group paths by responsibility and call out English-first writing, focused commits, strict typing/linting, generated-artifact protection, and the rule that shared hooks/workflows have family-wide copies.",
+        "Connect layout claims to the plugin pages and verification pages. Mention path-triggered skills and shared canonical files because they affect where changes must be mirrored."
+      ],
+      "parent": "Overview"
+    },
+    {
+      "title": "Contracts and Data Flow",
+      "purpose": "Parent page for the authoritative contracts, generated projections, provenance envelopes, sister liaison, and record protocols that define the repository's data flow.",
+      "page_notes": [
+        "Primary sources: `src/firmware/contract.py`, `docs/contracts.md`, `examples/smart-kettle/smart-kettle.fw.json`, `src/firmware/interchange.py`, `src/firmware/records.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/contract.py` — The firmware contract (``<name>.fw.json``): the single source of truth. The contract declares the MCU, the pin map (firmware signal -> MCU pad -> circuit net), the peripheral instances, the power modes, the build, the static analysis and the simulation runs.… | `src/firmware/interchange.py` — Sister interchange: the circuit export firmware consumes and the pin map export circuit consumes back. Both are plain JSON files; no sister code is imported. | `src/firmware/records.py` — Typed writers for the VibeBB Record Protocol (VRP) v2. Every sibling plugin keeps the same append-only logs under ``observations/<plugin>/`` (see ``docs/records-protocol.md``). The rules live in ``_vrp.py``, a byte-identical copy of the stdlib hook module…",
+        "This is a router page, not a duplicate of the child pages. State the central rule that inputs are authoritative and generated artifacts are projections, then direct readers to the exact child for each protocol family.",
+        "Use a compact flow diagram or ordered chain if useful: authoritative input -> validation -> deterministic projection/gate -> report/evidence -> sister handoff -> record/reconciliation."
+      ]
+    },
+    {
+      "title": "Authoritative Contract Schema",
+      "purpose": "Document the firmware contract schema, target/MCU selection, pin ownership, peripherals, power modes, build systems, mruby/c API inputs, validation strictness, and examples.",
+      "page_notes": [
+        "Primary sources: `src/firmware/contract.py`, `docs/contracts.md`, `examples/smart-kettle/smart-kettle.fw.json`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/contract.py` — The firmware contract (``<name>.fw.json``): the single source of truth. The contract declares the MCU, the pin map (firmware signal -> MCU pad -> circuit net), the peripheral instances, the power modes, the build, the static analysis and the simulation runs.…",
+        "The contract owns firmware intent and pin usage, but SDK selection follows repository policy: Nordic targets use the nRF Connect SDK LTS line and non-Nordic Zephyr targets use Canonical's Zephyr 26.04 LTS line until upstream 4.x LTS policy changes. Do not generalize one target's flow to all MCUs.",
+        "Explain important schema fields, validation strictness, version compatibility, and examples from `examples/smart-kettle`, `examples/desk-lamp-s3`. Do not document every Pydantic member mechanically; emphasize fields that control downstream evidence and sister handoffs."
+      ],
+      "parent": "Contracts and Data Flow"
+    },
+    {
+      "title": "Generated Artifacts and Provenance",
+      "purpose": "Catalog generated outputs, manifests, reports, provenance sidecars, hash bindings, determinism requirements, and the rule that generated artifacts are regenerated rather than edited.",
+      "page_notes": [
+        "Primary sources: `src/firmware/projections.py`, `src/firmware/render.py`, `src/firmware/interchange.py`, `src/firmware/projections.py`, `src/firmware/render.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/projections.py` — Generated projections of the contract: pin header, pin map export, docs. | `src/firmware/render.py` — Stdlib-only PNG renders of firmware projections (zlib + struct, no deps). The launcher mounts the source tree into the published ``firmware-tools`` image, so this module must run on the image's bare interpreter: it draws onto an RGB canvas and encodes PNG by… | `src/firmware/interchange.py` — Sister interchange: the circuit export firmware consumes and the pin map export circuit consumes back. Both are plain JSON files; no sister code is imported.",
+        "Be precise about artifact classes: byte-deterministic projections, verdict reports, image/render outputs, and append-only evidence are not interchangeable. A hash or manifest proves identity and freshness, not correctness by itself.",
+        "Tie this page to Hooks and Safety Rails for write protection and to Verification for how reports are checked. Include examples of file names but avoid treating wildcard examples as literal committed paths."
+      ],
+      "parent": "Contracts and Data Flow"
+    },
+    {
+      "title": "Sister Interchange and Liaison",
+      "purpose": "Document imports, exports, interchange envelopes, SLP v2 request/response lifecycle, response reconciliation, ownership rules, and the prohibition on importing sister Python packages.",
+      "page_notes": [
+        "Primary sources: `src/firmware/interchange.py`, `src/firmware/liaison.py`, `src/firmware/requests.py`, `src/firmware/_envelope.py`, `docs/sister-cooperation.md`, `docs/sister-cooperation.md`, `docs/records-protocol.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/interchange.py` — Sister interchange: the circuit export firmware consumes and the pin map export circuit consumes back. Both are plain JSON files; no sister code is imported. | `src/firmware/liaison.py` — Sister Liaison Protocol (SLP) v2: answer ux-creator requests. A strict local mirror of the UX-creator liaison contract — this module never imports from a sister plugin. Requests land as ``liaison/<id>.ux-request.json`` beside the workspace root; firmware… | `src/firmware/requests.py` — Change requests from firmware to a sister agent (``*.fw-request.json``). Firmware never edits a sister's inputs. When the pin map needs a circuit change (a different pad, a pull resistor, a level shifter) or a sister contract change, the firmware agent writes…",
+        "Distinguish transport validation from semantic completion. `answered` means a response exists and parses; `done` or equivalent completion requires the responder's declared status, passing gate evidence, artifact hashes, and reconciliation. Also distinguish change requests from direct edits: sisters never edit each other's authoritative inputs.",
+        "Use the owning target names exactly (`firmware` for this repository) and cross-link to the sister registry or protocol documentation. Mention known asymmetries or intentionally repo-specific inbox implementations instead of implying one universal implementation."
+      ],
+      "parent": "Contracts and Data Flow"
+    },
+    {
+      "title": "VRP Records and Advisory Vision",
+      "purpose": "Explain VRP v2 decisions, impressions, vision reviews, read receipts, reconciles, hash chaining/deduplication, blind-review isolation, and why advisory records never override deterministic gates.",
+      "page_notes": [
+        "Primary sources: `src/firmware/records.py`, `src/firmware/_vrp.py`, `docs/records-and-vision.md`, `docs/records-protocol.md`, `docs/records-and-vision.md`, `docs/records-protocol.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/records.py` — Typed writers for the VibeBB Record Protocol (VRP) v2. Every sibling plugin keeps the same append-only logs under ``observations/<plugin>/`` (see ``docs/records-protocol.md``). The rules live in ``_vrp.py``, a byte-identical copy of the stdlib hook module… | `src/firmware/_vrp.py` — VibeBB Record Protocol (VRP) v2 — stdlib rules shared by every plugin. Append-only JSONL logs live under ``<records_dir>`` (from the plugin's ``hooks/records-policy.json``, normally ``observations/<plugin>``): * ``decisions.jsonl`` — design decisions with…",
+        "Records are evidence and audit history, not verdict authority. Vision observations must be bound to a concrete artifact and hash where required; blind reviewers must not read earlier impressions. Missing records create record debt or review gaps but do not magically invalidate a deterministic artifact unless the repository's hook/gate says so.",
+        "Describe the record lifecycle from session start through writing, stop-hook enforcement, blind review, reconciliation, and later family aggregation. Cross-link to Hooks and Safety Rails for enforcement points."
+      ],
+      "parent": "Contracts and Data Flow"
+    },
+    {
+      "title": "Core Engine and Domain Logic",
+      "purpose": "Parent page for the deterministic implementation behind `firmware`: CLI/MCP surfaces, gates, authoring or analysis pipelines, render/export logic, and repository-specific domain modules.",
+      "page_notes": [
+        "Primary sources: `src/firmware`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "Keep this page architectural. It should explain how the deterministic core is partitioned and why plugin Markdown stays thin, while delegating details to child pages.",
+        "Use the child pages rather than embedding every module. Highlight where standard-library-only code is required and where pydantic/mcp or external subprocesses are allowed."
+      ]
+    },
+    {
+      "title": "CLI and Doctor Surface",
+      "purpose": "Document command-line entry points, doctor/environment probes, JSON output conventions, exit/failure behavior, workspace path validation, and how plugin commands reach the CLI.",
+      "page_notes": [
+        "Primary sources: `src/firmware/cli.py`, `src/firmware/doctor.py`, `src/firmware/service.py`, `src/firmware/__main__.py`, `src/firmware/workspace.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/cli.py` — firmware command line interface. Subcommands: doctor probe the toolchain validate validate a <name>.fw.json contract against its MCU profile check static gates (pins, peripherals, netlist match, power, header) gates every gate: static + build, memory budget,… | `src/firmware/doctor.py` — Probe the firmware toolchain (JSON verdict). | `src/firmware/service.py` — Entry points shared by the CLI and the MCP server. Each returns a JSON payload with a fail-closed ``verdict``.",
+        "A doctor probe reports capability or environment health; it does not authorize skipping a required gate. CLI JSON output is machine-facing evidence, so document exact subcommands and failure semantics rather than paraphrasing help text.",
+        "Connect each important CLI command to the slash command or launcher path that invokes it. State which commands are local diagnostics, which mutate the workspace, and which only read or validate evidence."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "MCP Server and Tool Boundary",
+      "purpose": "Document the MCP server or equivalent tool surface, schemas, tool arguments, stdio/runtime boundary, workspace access, and what authority the transport does not have.",
+      "page_notes": [
+        "Primary sources: `src/firmware/mcp_server.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/mcp_server.py` — Expose the firmware entry points over a stdio MCP transport. Every tool returns the same JSON payload as the CLI; the transport never judges the design itself. Tools that write PNGs also return them inline as ImageContent so a vision-capable model sees the…",
+        "The MCP layer exposes deterministic entry points over stdio; it does not become a second judgement engine. Tool arguments are validated, outputs mirror CLI verdicts, and missing evidence remains unknown/fail-closed rather than being reinterpreted by the transport.",
+        "Explain the relationship between MCP tools, CLI subcommands, launcher execution, and hooks. If no MCP server exists, say so explicitly and document the actual CLI/script tool boundary instead of inventing one."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "Gates, Reports, and Verdict Authority",
+      "purpose": "Explain deterministic gate checks, report schemas, pass/fail/unknown semantics, negative tests, stale-input detection, evidence limits, and the exact boundaries of what a passing report proves.",
+      "page_notes": [
+        "Primary sources: `src/firmware/gates.py`, `tests`, `src/firmware/build.py`, `src/firmware/analysis.py`, `src/firmware/security.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/gates.py` — Deterministic firmware gates. Unknown evidence fails; nothing passes on an agent's word. Static gates (no toolchain): ``fw.contract``, ``fw.pin_functions``, ``fw.netlist_match``, ``fw.power_modes``, ``fw.pins_header``, ``fw.ftm``, ``fw.mrubyc`` (needs mrbc on… | `src/firmware/build.py` — Build runner: fixed argv per backend (never a shell string). | `src/firmware/analysis.py` — Static analysis through cppcheck (separate process, XML v2 parsed).",
+        "Firmware gates fail closed on missing tools/files or unparsable output. GDB/debug output is advisory and never changes a verdict. Passing static analysis, unit coverage, or a QEMU/simulation lane proves only that exact lane and revision.",
+        "Include examples of evidence that remains out of scope even when gates pass: unexecuted tool lanes, hardware or physical behavior, visual quality, external manufacturing/certification constraints, or sister artifacts not named in the contract. Link to domain module pages for rule details."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "Authoring and Analysis Pipeline",
+      "purpose": "Explain contract intake, MCU/pinmap resolution, Zephyr/nRF Connect/SDCC build preparation, mruby/c API ingestion, HCP input, security/SBOM input, and conversion into deterministic firmware artifacts.",
+      "page_notes": [
+        "Primary sources: `src/firmware/contract.py`, `docs/contracts.md`, `examples/smart-kettle/smart-kettle.fw.json`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/contract.py` — The firmware contract (``<name>.fw.json``): the single source of truth. The contract declares the MCU, the pin map (firmware signal -> MCU pad -> circuit net), the peripheral instances, the power modes, the build, the static analysis and the simulation runs.…",
+        "UX authors `*.mruby-api.json`; firmware consumes it and generates implementation bindings. Firmware must not rewrite UX contracts, circuit inputs, or sister artifacts directly.",
+        "Describe the pipeline in input-to-output order and name the data objects passed between stages. Separate deterministic transformation from advisory agent judgment and make clear which steps are subprocesses or external tools."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "Export, Render, and Projection Pipeline",
+      "purpose": "Document generated pinmaps, `fw_pins.h`, mruby/c bytecode/API bindings, HCP charts, reports, build/simulation logs, SBOM/security artifacts, production outputs, and provenance.",
+      "page_notes": [
+        "Primary sources: `src/firmware/projections.py`, `src/firmware/render.py`, `src/firmware/hcp.py`, `src/firmware/mrubyc.py`, `src/firmware/production.py`, `src/firmware/sbom.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/projections.py` — Generated projections of the contract: pin header, pin map export, docs. | `src/firmware/render.py` — Stdlib-only PNG renders of firmware projections (zlib + struct, no deps). The launcher mounts the source tree into the published ``firmware-tools`` image, so this module must run on the image's bare interpreter: it draws onto an RGB canvas and encodes PNG by… | `src/firmware/hcp.py` — HCP chart authoring model, DSL projection, deterministic renders and lint. The HCP (Hierarchical ComPact) chart is a hierarchical program-structure notation originally developed at the NTT Yokosuka laboratory. The de-facto text interchange is the ``.hcp`` DSL…",
+        "Generated C headers, bytecode, pinmaps, reports, and charts are projections. They are regenerated from contracts and tool outputs; editing them manually breaks the evidence chain.",
+        "Cross-link the visual/advisory review path: renders are evidence for review, not gate authority unless a deterministic lint/check reads them. Note deterministic byte stability, image provenance, and any external renderer subprocess requirements."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "MCU Pinmaps, SDK LTS Policy, and Build Lanes",
+      "purpose": "Document MCU profiles, pinmap generation, peripheral ownership, nRF Connect SDK LTS, Canonical Zephyr 26.04 LTS, SDCC/PIC lane, build system integration, and target-specific evidence boundaries.",
+      "page_notes": [
+        "Primary sources: `src/firmware/contract.py`, `src/firmware/build.py`, `src/firmware/analysis.py`, `src/firmware/interchange.py`, `docs/adr/0029-mrubyc-toolchain-pins.md`, `docs/adr/0030-sdcc-pic-toolchain.md`, `plugins/firmware/skills/firmware-mcu-pinmap`, `plugins/firmware/skills/firmware-power-modes`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/contract.py` — The firmware contract (``<name>.fw.json``): the single source of truth. The contract declares the MCU, the pin map (firmware signal -> MCU pad -> circuit net), the peripheral instances, the power modes, the build, the static analysis and the simulation runs.… | `src/firmware/build.py` — Build runner: fixed argv per backend (never a shell string). | `src/firmware/analysis.py` — Static analysis through cppcheck (separate process, XML v2 parsed).",
+        "SDK and toolchain support is target-specific. Nordic and non-Nordic Zephyr lanes intentionally differ; do not describe a single uniform Zephyr/SDK path or treat a compile for one target as support for another.",
+        "Cross-link examples for smart-kettle, desk-lamp-s3, and pic-blink. Connect pinmap claims to circuit interchange and HCP/power-mode skills."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "mruby/c, HCP, Simulation, and Debug Evidence",
+      "purpose": "Document mruby/c API implementation, bytecode generation, QEMU/simulation legs, HCP chart generation/lint, static analysis, ELF inspection, GDB advisory output, unit coverage, and what each evidence lane proves.",
+      "page_notes": [
+        "Primary sources: `src/firmware/mrubyc.py`, `src/firmware/mruby_api.py`, `src/firmware/hcp.py`, `src/firmware/sim.py`, `src/firmware/debug.py`, `src/firmware/elf.py`, `src/firmware/unit.py`, `src/firmware/security.py`, `src/firmware/sbom.py`, `plugins/firmware/skills/fw-mruby`, `plugins/firmware/skills/firmware-hcp`, `plugins/firmware/skills/firmware-qemu`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/firmware/mrubyc.py` — mruby/c support: generated config header + bytecode, and the ``fw.mrubyc`` gate. ``firmware mrubyc <contract>`` regenerates the VM config header (``fw_mruby.h``), one ``*_bytecode.c`` per authored ``.rb`` (via the pinned ``mrbc``), and… | `src/firmware/mruby_api.py` — mruby/c device API: contract schema and generated C bindings. The ``*.mruby-api.json`` spec (authored by ux-creator-agent) declares device-specific classes, methods, symbols and the handler functions the bindings delegate to. ``firmware mrubyc`` regenerates,… | `src/firmware/hcp.py` — HCP chart authoring model, DSL projection, deterministic renders and lint. The HCP (Hierarchical ComPact) chart is a hierarchical program-structure notation originally developed at the NTT Yokosuka laboratory. The de-facto text interchange is the ``.hcp`` DSL…",
+        "mruby/c generation and HCP charts are deterministic artifacts; simulation and debug output are bounded evidence. GDB is advisory only. None of these lanes alone proves physical peripheral behavior or production firmware quality.",
+        "Cross-link UX's mruby API ownership, simulation-agent/dashboard mruby legs, and firmware verification tests. State which checks run inside the firmware-tools image."
+      ],
+      "parent": "Core Engine and Domain Logic"
+    },
+    {
+      "title": "OpenHands and AgentCanvas Plugin",
+      "purpose": "Parent page for `plugins/firmware`: plugin manifest, agents, commands, skills, hooks, launcher, app integrations, and how those assets are installed into OpenHands/AgentCanvas.",
+      "page_notes": [
+        "Primary sources: `plugins/firmware/.plugin/plugin.json`, `plugins/firmware/.mcp.json`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "The plugin package is an integration boundary. Do not treat Markdown instructions as executable logic, and do not assume plugin installation proves the underlying domain workflow was run.",
+        "Use the child pages for each asset class. Mention installation modes and versioned release verification only at the boundary level."
+      ]
+    },
+    {
+      "title": "Agents and Delegation",
+      "purpose": "Document agent personas, review/blind-review separation, SDK task delegation, context handoff through workspace files, model lanes/profiles, and the limits of sub-agent authority.",
+      "page_notes": [
+        "Primary sources: `plugins/firmware/agents/firmware-architect.md`, `plugins/firmware/agents/firmware-blind-review.md`, `plugins/firmware/agents/firmware-developer.md`, `plugins/firmware/agents/firmware-review.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "Agent prompts orchestrate and review; they do not override deterministic gates. A blind reviewer is intentionally isolated from earlier impressions. Because sub-agents do not inherit conversation history or all hooks, context files and repeated hook declarations are part of the protocol.",
+        "Name the actual agents from `plugins/firmware/agents/firmware-architect.md`, `plugins/firmware/agents/firmware-blind-review.md`, `plugins/firmware/agents/firmware-developer.md`, `plugins/firmware/agents/firmware-review.md` and explain when each is used. Connect to Skills and Path Rules for the detailed domain knowledge agents are expected to read."
+      ],
+      "parent": "OpenHands and AgentCanvas Plugin"
+    },
+    {
+      "title": "Commands and Workflows",
+      "purpose": "Document slash commands, their inputs, ordering, delegation, expected artifacts, failure behavior, and user-visible outcomes.",
+      "page_notes": [
+        "Primary sources: `plugins/firmware/commands/debug.md`, `plugins/firmware/commands/design.md`, `plugins/firmware/commands/doctor.md`, `plugins/firmware/commands/gates.md`, `plugins/firmware/commands/hcp.md`, `plugins/firmware/commands/liaison.md`, `plugins/firmware/commands/pinmap.md`, `plugins/firmware/commands/render.md`, `plugins/firmware/commands/simulate.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "A command prompt is an operational recipe, not a guarantee of success. Document prerequisites and stop conditions, especially missing sibling inputs, missing tools, stale artifacts, or required human answers.",
+        "Cover the real command set (`debug`, `design`, `doctor`, `gates`, `hcp`, `liaison`, `pinmap`, `render`) and connect each to the core CLI/MCP page that performs deterministic work."
+      ],
+      "parent": "OpenHands and AgentCanvas Plugin"
+    },
+    {
+      "title": "Skills and Path Rules",
+      "purpose": "Catalog domain skills, trigger skills, path-triggered rules, checklists, templates, contract rules, and generated-output rules; explain how agents should use them without duplicating logic in prompts.",
+      "page_notes": [
+        "Primary sources: `plugins/firmware/skills/firmware-contract`, `plugins/firmware/skills/firmware-contract-rules`, `plugins/firmware/skills/firmware-hcp`, `plugins/firmware/skills/firmware-mcu-pinmap`, `plugins/firmware/skills/firmware-out-rules`, `plugins/firmware/skills/firmware-power-modes`, `plugins/firmware/skills/firmware-qemu`, `plugins/firmware/skills/firmware-sister-cooperation`, `plugins/firmware/skills/firmware-workflow`, `plugins/firmware/skills/fw-mruby`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "Skills carry the domain knowledge and repository-specific writing rules. Path-triggered rules are different from keyword-triggered skills; do not merge the concepts. AgentDefinitions reference skill files rather than declaring a separate skills field where the SDK does not support one.",
+        "Group skills by workflow, contract rules, output rules, and domain craft. Link skill scripts such as validators/renderers to the core-engine pages that describe their authority."
+      ],
+      "parent": "OpenHands and AgentCanvas Plugin"
+    },
+    {
+      "title": "Hooks and Safety Rails",
+      "purpose": "Document lifecycle hooks by event and effect: session start, intake, pre-tool rails, generated-artifact protection, vision/image records, stop status, record debt, and shared versus repo-specific hooks.",
+      "page_notes": [
+        "Primary sources: `plugins/firmware/hooks/hooks.json`, `plugins/firmware/hooks/records-policy.json`, `plugins/firmware/hooks/scripts/_provenance.py`, `plugins/firmware/hooks/scripts/_records.py`, `plugins/firmware/hooks/scripts/blind_guard.py`, `plugins/firmware/hooks/scripts/ensure_agent_profiles.py`, `plugins/firmware/hooks/scripts/ensure_llm_profiles.py`, `plugins/firmware/hooks/scripts/intake_attachments.py`, `plugins/firmware/hooks/scripts/protect_generated.py`, `plugins/firmware/hooks/scripts/record_image_observation.py`, `plugins/firmware/hooks/scripts/record_vision_tool_event.py`, `plugins/firmware/hooks/scripts/report_firmware_status.py`, `plugins/firmware/hooks/scripts/require_records.py`, `plugins/firmware/hooks/scripts/safety_rail.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `plugins/firmware/hooks/scripts/_provenance.py` — Shared helpers for provenance binding in JSONL observation hooks. | `plugins/firmware/hooks/scripts/_records.py` — Canonical stdlib VRP v2 rules for append-only JSONL record logs, validation, hashing, and deduplication. | `plugins/firmware/hooks/scripts/blind_guard.py` — Keeps a blind reviewer isolated by denying reads of earlier reviews and impressions; the guarding hook is declared only by the blind-review agent.",
+        "Hooks enforce narrow deterministic rails; they are not a general security analyzer. Shared canonical hooks must stay synchronized across the family, while repo-specific hooks intentionally differ. Hook denial or record enforcement does not replace a domain gate.",
+        "Organize by lifecycle event rather than alphabetically. State which hooks are repeated in sub-agent frontmatter and why, and distinguish blocking hooks from non-blocking observation recorders."
+      ],
+      "parent": "OpenHands and AgentCanvas Plugin"
+    },
+    {
+      "title": "Launcher and Runtime Boundary",
+      "purpose": "Explain how plugin commands resolve the package/image, Docker-only or stdlib-only execution, release-image verification, workspace registry/broker behavior, host-mode exceptions, and failure modes.",
+      "page_notes": [
+        "Primary sources: `plugins/firmware/scripts/firmware_launcher.py`, `plugins/firmware/scripts/firmware_release_image.py`, `plugins/firmware/scripts/workspace_broker.py`, `plugins/firmware/skills`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `plugins/firmware/scripts/firmware_launcher.py` — Resolve the firmware package and tools image, then exec the entry point. Plugin installs update the assets under plugins/firmware but do not install the ``firmware`` Python package or the embedded toolchain. The launcher runs every entry point inside the… | `plugins/firmware/scripts/firmware_release_image.py` — Resolve and authenticate the tools image for a published Firmware version. | `plugins/firmware/scripts/workspace_broker.py` — AgentCanvas registry validation and local MCP stdio routing.",
+        "The launcher is a boundary, not the product logic. It resolves the correct runtime and fails closed when the pinned image or package cannot be found. Any host mode is explicit developer behavior, never an invisible fallback.",
+        "Connect this page to the tools-image and verification pages. Document environment variables only when they are real implementation inputs, and distinguish development checkouts from installed released plugins."
+      ],
+      "parent": "OpenHands and AgentCanvas Plugin"
+    },
+    {
+      "title": "Container Toolchain and Supply Chain",
+      "purpose": "Parent page for the Docker images, pinned tools, digest locks, provenance, SBOM, vulnerability scanning, licensing, hardening, and release trust chain.",
+      "page_notes": [
+        "Primary sources: `docker/firmware-tools.Dockerfile`, `docker/image-digests.json`, `docker/README.md`, `docker/image-digests.json`, `THIRD_PARTY_NOTICES.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "This page is a router for supply-chain topics. Do not imply that a successful image build alone proves release provenance or vulnerability compliance.",
+        "Direct readers to the three child pages: image contents/build, digest/attestation/SBOM, and hardening/vulnerability/license controls."
+      ]
+    },
+    {
+      "title": "Tools Image Contents and Build",
+      "purpose": "Document the tools Dockerfile, base images, bundled domain tools, build arguments, cache strategy, non-root/runtime layout, smoke checks, and which operations must run inside the image.",
+      "page_notes": [
+        "Primary sources: `docker/firmware-tools.Dockerfile`, `docker/image-digests.json`, `docker/README.md`, `docker/README.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "The image is part of the product boundary. Domain tools often must run only inside it; host availability is not a substitute. Distinguish required image contents from optional or experimental image targets.",
+        "Explain the practical developer path: build or pull the pinned image, use the launcher, and do not hand-edit digest locks. Cross-reference verification pages for image e2e coverage."
+      ],
+      "parent": "Container Toolchain and Supply Chain"
+    },
+    {
+      "title": "Digest Locks, Attestations, and SBOM",
+      "purpose": "Explain digest pinning, image-digests.json/tools-image.json ownership, release-image verification, Sigstore/GitHub attestation, package-level SPDX SBOM, and what each artifact proves.",
+      "page_notes": [
+        "Primary sources: `docker/image-digests.json`, `scripts/print_locked_image.py`, `scripts/pull_locked_image.py`, `scripts/package_level_sbom.py`, `scripts/validate_release_candidate.py`, `plugins/firmware/scripts/firmware_release_image.py`, `scripts/validate_release_candidate.py`, `scripts/validate_release.sh`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/print_locked_image.py` — Print a digest-pinned image reference from the repository lock. | `scripts/pull_locked_image.py` — Pull a digest-pinned image from the repository lock. | `scripts/validate_release_candidate.py` — Resolve a gated Firmware image candidate for the tagged version.",
+        "A digest lock pins identity; attestation proves the published artifact chain; SBOM supports supply-chain review. None of these alone proves functional correctness. Do not describe checked-in development pins as rewritten by normal feature PRs if the publisher owns them.",
+        "Walk the trust chain in order from commit/tag to candidate image, gates, attested SBOM/provenance, approved promotion, and installed-plugin verification. Link to CI, Release, and Operations for the workflow implementation."
+      ],
+      "parent": "Container Toolchain and Supply Chain"
+    },
+    {
+      "title": "Hardening, Vulnerability, and License Controls",
+      "purpose": "Document Trivy gates, SARIF/code scanning, container hardening audits, license/notice controls, dependency update surveillance, deferrals, and approved exceptions.",
+      "page_notes": [
+        "Primary sources: `scripts/trivy_gate_triage.py`, `scripts/check_dependency_updates.py`, `scripts/dependency_update_deferrals.json`, `THIRD_PARTY_NOTICES.md`, `.trivyignore`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/trivy_gate_triage.py` — Triage Trivy image-gate findings for the publish workflows. Reads a Trivy JSON report (from ``trivy image --format json``) and groups HIGH/CRITICAL findings into the handling buckets the family uses: - ``re-resolve``: packages inside the OpenHands SDK… | `scripts/check_dependency_updates.py` — Report dependency updates without modifying repository source files. Surfaces checked: direct/dev PyPI dependencies (compared against the resolved versions in uv.lock), uv.lock transitive drift via `uv lock --upgrade --dry-run`, the uv required-version pin,…",
+        "Vulnerability and license controls are policy gates with explicit waivers or deferrals, not informal judgment. Do not hide known upstream limitations; state whether a finding is fixed, deferred, waived, or not applicable.",
+        "Connect to workflow security and release operations. Mention pinned external tools and license boundaries such as subprocess-only copyleft use where relevant."
+      ],
+      "parent": "Container Toolchain and Supply Chain"
+    },
+    {
+      "title": "Verification, Delivery, and Knowledge",
+      "purpose": "Parent page for tests, coverage, CI, release, operations, examples, ADRs, research, and glossary-level knowledge needed to use or change the repository safely.",
+      "page_notes": [
+        "Primary sources: `docs/test-coverage.md`, `docs/operations.md`, `docs/development.md`, `docs/adr`, `docs/research`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "This is a router for evidence and institutional knowledge. Avoid turning it into a miscellaneous dump; each child owns a distinct part of the verification/delivery/knowledge story.",
+        "Emphasize the difference between local verification, PR CI, locked-image e2e, release verification, and user/physical validation."
+      ]
+    },
+    {
+      "title": "Tests, verify_all, and Coverage",
+      "purpose": "Document unit/integration tests, verify_all stages/groups/shards, structural coverage ratchets, mutation probes, plugin-load checks, docs checks, negative tests, and how to choose the smallest useful verification.",
+      "page_notes": [
+        "Primary sources: `tests`, `scripts/structural_coverage.py`, `scripts/check_plugin_load.py`, `scripts/verify_docs.py`, `scripts/structural_coverage.py`, `scripts/check_plugin_load.py`, `scripts/mutation_probe.py`, `tests`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/structural_coverage.py` — Structural coverage beyond coverage.py: C2, MCC, MC/DC and boundary values. coverage.py measures statement (C0) and branch (C1) coverage. This module adds the criteria it cannot see, measured inside the normal pytest run: * decision coverage including… | `scripts/check_plugin_load.py` — Load plugins/firmware through the OpenHands SDK plugin loader and assert the expected agents, skills, commands, hooks, and manifest version. Exits 0 on success and prints a one-line summary; exits 1 listing every mismatch. Intended for the `plugin-load` CI… | `scripts/verify_docs.py` — Verify Markdown links and the ADR index.",
+        "A skipped test is not evidence. Coverage floors measure structural execution, not product correctness. Plugin-load checks prove asset registration, not a completed domain workflow. Match the verification claim to the exact revision and lane that ran.",
+        "Give the canonical local commands from the repository, then explain what each stage adds. Link examples and domain modules to the tests that exercise them, including negative tests for fail-closed behavior."
+      ],
+      "parent": "Verification, Delivery, and Knowledge"
+    },
+    {
+      "title": "CI, Release, and Operations",
+      "purpose": "Document CI workflows, required checks, workflow lint/security, image publishing, release approvals/versioning, post-merge boundaries, maintenance automations, and operational runbooks.",
+      "page_notes": [
+        "Primary sources: `.github/workflows/cache-sweep.yml`, `.github/workflows/check-dependency-updates.yml`, `.github/workflows/ci.yml`, `.github/workflows/codeql.yml`, `.github/workflows/container-audit.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/ghcr-tag-retention.yml`, `.github/workflows/locked-image-check.yml`, `.github/workflows/main-ci-failure-issue.yml`, `.github/workflows/mutation.yml`, `.github/workflows/pr-branch-cleanup.yml`, `.github/workflows/publish-firmware-images.yml`, `.github/workflows/release.yml`, `.github/workflows/scorecard.yml`, `.github/workflows/workflow-lint.yml`, `docs/operations.md`, `scripts/validate_release.sh`, `scripts/validate_release_candidate.py`, `automations/README.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/validate_release_candidate.py` — Resolve a gated Firmware image candidate for the tagged version.",
+        "Required-check behavior is operational truth: a skipped job may satisfy a check, workflow_dispatch does not necessarily satisfy PR rules, and release/publish steps often have main-only or approval boundaries. Do not claim post-merge or production verification from a PR lane alone.",
+        "Separate continuous integration, image publication, stable-tag release, production approval, and installed-plugin verification. Link to the supply-chain pages for artifact provenance and to operations docs for exceptional cases."
+      ],
+      "parent": "Verification, Delivery, and Knowledge"
+    },
+    {
+      "title": "Examples, ADRs, Research, and Glossary",
+      "purpose": "Map worked examples, architecture decision records, research notes, feature evaluations, glossaries, and improvement notes; explain which are normative, historical, or exploratory.",
+      "page_notes": [
+        "Primary sources: `examples/smart-kettle`, `examples/desk-lamp-s3`, `examples/mruby-ux`, `examples/pic-blink`, `docs/adr`, `docs/research`, `docs/improvement-notes.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "ADRs explain decisions and constraints but are not all equally current; research/evaluation notes may be exploratory or negative results. Examples demonstrate supported flows only for the inputs they actually use. Do not treat roadmap or research text as shipped behavior.",
+        "Use this page as the reading guide after the architecture pages. Point readers to the most important ADRs for authority boundaries, Docker/runtime, verification, records/liaison, and repository-specific domain decisions."
+      ],
+      "parent": "Verification, Delivery, and Knowledge"
+    }
+  ]
+}
