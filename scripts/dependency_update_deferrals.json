@@ -20,6 +20,13 @@
       "latest": "6.29.1 (npm 12.2.3)",
       "review_by": "2027-01-08",
       "reason": "Emscripten SDK 7.0.3 ships npm 11.17.0 with undici 6.26.0; standalone npm 12.2.3 only ships undici 6.29.1. Keep the swap until the SDK bundles undici at least as new as UNDICI_VERSION."
+    },
+    {
+      "surface": "docker-base",
+      "name": "ubuntu",
+      "latest": "27.04",
+      "review_by": "2027-05-01",
+      "reason": "Ubuntu 27.04 is still the future/non-LTS line as of 2026-12-10; the tools images intentionally stay on the Ubuntu 26.04 LTS base until 27.04 is released and the toolchain packages are validated. Re-check after the 27.04 release."
     }
   ]
 }
