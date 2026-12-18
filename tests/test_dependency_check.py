@@ -507,3 +507,16 @@ def test_check_bundled_cross_spawn_tracks_pin(tmp_path: Path):
     assert statuses[0].current == "7.1.0"
     assert statuses[0].latest == "7.2.0"
     assert statuses[0].outdated
+
+
+def test_default_run_uv_reads_update_lines_from_stderr(tmp_path: Path) -> None:
+    fake_uv = tmp_path / "fake-uv"
+    fake_uv.write_text(
+        "#!/bin/sh\necho 'Update transitive-dep v1.0.0 -> v1.1.0' >&2\n",
+        encoding="utf-8",
+    )
+    fake_uv.chmod(0o755)
+    output = check_dependency_updates_module._default_run_uv(  # pyright: ignore[reportPrivateUsage]
+        [str(fake_uv)], tmp_path
+    )
+    assert "Update transitive-dep v1.0.0 -> v1.1.0" in output

@@ -9,7 +9,7 @@ into `firmware` (ADR-0004).
 | Component | Version pin | License | Use |
 |---|---|---|---|
 | Ubuntu 26.04 | `ubuntu:26.04@sha256:da6fc2be…` | various | Base image |
-| uv | `ghcr.io/astral-sh/uv:0.13.10` | Apache-2.0 / MIT | Python and package manager |
+| uv | `ghcr.io/astral-sh/uv:0.14.0` | Apache-2.0 / MIT | Python and package manager |
 | CPython | 3.14.x via uv | PSF-2.0 | Runtime |
 | GNU Arm Embedded GCC, binutils, newlib | Ubuntu GCC 14.2.1 (`15:14.2.rel1-1`), binutils `2.45.50.20251209-1ubuntu1+23build1`, newlib `4.6.0.20260123-1` | GPL-3.0 with GCC Runtime Library Exception; newlib: BSD-style | ARM builds |
 | GNU Make, CMake, Ninja | Ubuntu Make 4.4.1, CMake 4.2.3, Ninja 1.13.2 | GPL-3.0 / BSD-3-Clause / Apache-2.0 | Build backends |
@@ -25,9 +25,9 @@ into `firmware` (ADR-0004).
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
 | undici | `6.29.2` tarball, sha256 `34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76fb` | MIT | Patches emsdk-bundled npm |
 | cross-spawn | `7.1.2` tarball, sha256 `0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101` | MIT | Patches emsdk-vendored copy (CVE-2026-137199) |
-| ws | 8.23.1 (in-place swap of the emsdk-vendored copy, `WS_VERSION`/`WS_SHA256`) | MIT | Patches Emscripten's bundled runtime |
-| openhands-sdk / openhands-tools | `1.65.0` (sdk-check group) | MIT | Plugin-load verification |
-| mruby | `4.1.0` release tarball with bundled Prism, sha256 `d3f2e4e28b1442f0cafdfa1adf9abdc088611faa7d5833fab66c306fc0b8de15` | MIT | `mrbc` bytecode compiler (build-time tool) |
+| ws | 8.23.3 (in-place swap of the emsdk-vendored copy, `WS_VERSION`/`WS_SHA256`) | MIT | Patches Emscripten's bundled runtime |
+| openhands-sdk / openhands-tools | `1.73.1` (sdk-check group) | MIT | Plugin-load verification |
+| mruby | `4.1.1` release tarball with bundled Prism, sha256 `6cda5e4653568443f92006a0e46febd746098bd789ebac1feafa2498b953f299` | MIT | `mrbc` bytecode compiler (build-time tool) |
 | mruby/c | master `2dec4802b09be1fc12f388d3c9267ffd9dc6c404`, sha256 `0860de6a2b4e8adf682e14f3e0f1df7114abdb8749be23ea39cf0133f5b16b84` | BSD-3-Clause | VM + HAL sources compiled into products (`/opt/mrubyc/REF`) |
 | Zephyr RTOS (Canonical 26.04 LTS) | `zephyr-manifest@26.04.0`, zephyr fork commit `2e4ba3e7c1823597ae82edf9f9406a6cdf262873` (Launchpad, git-clone verified) | Apache-2.0 | Non-Nordic `west` builds (`/opt/zephyr`) |
 | Zephyr modules | `cmsis`/`cmsis_6`/`picolibc`/`segger` + HAL modules `stm32`, `atmel`, `microchip`, `nxp`, `renesas`, `rpi_pico`, `silabs`, `ti`, `espressif` — revisions and sha256 in `docker/third_party.manifest` | Apache-2.0 and module licenses | Board support for non-Nordic Zephyr builds |

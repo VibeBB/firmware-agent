@@ -100,7 +100,7 @@ def _default_run_uv(command: list[str], cwd: Path) -> str:
         check=True,
         timeout=SUBPROCESS_TIMEOUT_SECONDS,
     )
-    return result.stdout
+    return result.stdout + result.stderr
 
 
 def _default_list_remote_tags(url: str) -> list[str]:
