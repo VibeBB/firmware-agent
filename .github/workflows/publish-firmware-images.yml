@@ -101,6 +101,7 @@ jobs:
           context: .
           file: docker/firmware-tools.Dockerfile
           build-args: |
+            SECURITY_UPDATE_CACHE_BUSTER=${{ github.run_id }}-${{ github.run_attempt }}
             IMAGE_REVISION=${{ github.sha }}
           # dry_run loads the image into the local daemon (single-platform
           # build) instead of pushing so the gate chain can rehearse it.

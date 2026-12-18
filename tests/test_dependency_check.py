@@ -18,7 +18,10 @@ from scripts.check_dependency_updates import (
     _github_latest_tag,  # pyright: ignore[reportPrivateUsage]
     apply_deferrals,
     check_bundled_cross_spawn,
+    check_bundled_rolldown,
+    check_bundled_rolldown_binding,
     check_bundled_undici,
+    check_bundled_vite,
     check_bundled_ws,
     check_docker_args,
     check_docker_base,
@@ -520,3 +523,30 @@ def test_default_run_uv_reads_update_lines_from_stderr(tmp_path: Path) -> None:
         [str(fake_uv)], tmp_path
     )
     assert "Update transitive-dep v1.0.0 -> v1.1.0" in output
+
+
+def test_check_bundled_vite_rolldown_track_pins(tmp_path: Path):
+    (tmp_path / "docker").mkdir()
+    (tmp_path / "docker" / "tools.Dockerfile").write_text(
+        "FROM scratch\nARG VITE_VERSION=8.3.7\nARG ROLLDOWN_VERSION=1.2.18\n",
+        encoding="utf-8",
+    )
+    payloads = {
+        "https://registry.npmjs.org/vite": {"versions": {"8.3.7": {}, "8.3.8": {}}},
+        "https://registry.npmjs.org/rolldown": {"versions": {"1.2.18": {}, "1.2.19": {}}},
+        "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu": {
+            "versions": {"1.2.18": {}, "1.2.19": {}}
+        },
+    }
+    statuses = [
+        *check_bundled_vite(tmp_path, fetch_json=lambda url: payloads[url]),
+        *check_bundled_rolldown(tmp_path, fetch_json=lambda url: payloads[url]),
+        *check_bundled_rolldown_binding(tmp_path, fetch_json=lambda url: payloads[url]),
+    ]
+    assert [status.name for status in statuses] == [
+        "vite",
+        "rolldown",
+        "@rolldown/binding-linux-x64-gnu",
+    ]
+    assert [status.latest for status in statuses] == ["8.3.8", "1.2.19", "1.2.19"]
+    assert all(status.outdated for status in statuses)

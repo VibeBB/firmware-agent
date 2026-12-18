@@ -409,3 +409,29 @@ latest npm release — 12.2.2 — vendors the fixed 6.29.1, which is what
   fix remote memory-exhaustion/uncaught-exception DoS paths and handshake
   validation; the existing same-major vendored npm patch remains the right
   integration mechanism.
+
+2026-12-18 publish-gate follow-up: the refreshed Trivy DB reports
+CVE-2026-140097 in the emsdk-vendored vite 8.3.5. The image now patches
+the vendored package closure to vite 8.3.7 plus rolldown and its Linux x64
+binding 1.2.18 from sha256-verified npm tarballs; vite 8.3.6/8.3.7 and
+rolldown 1.2.17/1.2.18 changelogs were reviewed and contain no API adoption
+needed by the Emscripten tooling. The feature-bearing vite 8.4.4 and
+rolldown 1.5.1 lines are intentionally deferred to 2027-03-18 because vite is
+an upstream-internal emsdk dependency and 8.3.7/1.2.18 is the least-invasive
+security closure. CVE-2026-97044/97047/97048/97049/97053
+remain in the vendored tsgo Go runtime. The same Go stdlib advisory
+set, plus CVE-2026-97050, appears in Ubuntu's `/usr/bin/pebble` binary. The
+pinned emsdk stage is current and the Ubuntu archive has not rebuilt pebble
+with a fixed Go toolchain, so the IDs are waived to 2027-03-18 and re-verified
+on the next emsdk or ubuntu:26.04 base-stage bump.
+
+2026-12-18 publish-cache hardening: the tools-image publish build now passes a
+per-run `SECURITY_UPDATE_CACHE_BUSTER` build argument and the Dockerfile uses it
+in the final apt security-refresh layer. This preserves cache reuse for heavy
+toolchain/dependency layers while preventing a stale cached apt layer from
+hiding security fixes that were published after the pinned base digest. Local
+builds keep the deterministic `local` default.
+
+2026-12-18 dependency-checker hardening: bundled npm package latest-version
+selection now ignores prerelease versions instead of failing the whole lookup,
+so a beta in a later major cannot hide stable patch drift in the pinned major.
