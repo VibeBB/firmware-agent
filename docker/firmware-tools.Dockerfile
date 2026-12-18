@@ -269,11 +269,11 @@ ARG WS_SHA256=e993eee1617a52afb37bb28de867bff23d8b86cde76582d899b43b3a573d80e3
 # The emsdk stage still vendors vite 8.3.5 (CVE-2026-140097). Patch vite and
 # the rolldown package/binding it requires in place from sha256-verified
 # registry tarballs until the emsdk stage rebases.
-ARG VITE_VERSION=8.3.7
-ARG VITE_SHA256=88296b635f664eb07c07d593a3c4ea06ef295b05205c03adb43d2e381246c319
-ARG ROLLDOWN_VERSION=1.2.18
-ARG ROLLDOWN_SHA256=249e637c26d5e996adb05b643e8008f1ceef511b56d2d48f6c42714566d2e24a
-ARG ROLLDOWN_BINDING_SHA256=b701286d57748c957331922925291e182ea997f18658226170881288efa93e4d
+ARG VITE_VERSION=8.3.8
+ARG VITE_SHA256=96b14ea41f889b70b1ccf74dd5861e365816fce8632c5073ce8d70c90509738b
+ARG ROLLDOWN_VERSION=1.2.19
+ARG ROLLDOWN_SHA256=f9a8f5065c938c361c9cc5cabc8da4e378fdd13d36bd63c56892a0fa2da9d43c
+ARG ROLLDOWN_BINDING_SHA256=0e190f8d423a92ec707b65712372556f6740db159491e2df1da89d012f71d83e
 RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
         test -d "$npm_root/undici" \
         && curl --fail --location --silent --show-error \
@@ -313,7 +313,7 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
     && grep -F "\"version\": \"${WS_VERSION}\"" "${target}/package.json" \
     && rm -f /tmp/ws.tgz
 
-# vite 8.3.7 carries the CVE-2026-140097 fix and requires rolldown 1.2.18.
+# vite 8.3.8 carries the CVE-2026-140097 fix and requires rolldown 1.2.19.
 # Preserve vite's nested dependency closure (notably its picomatch 4.x copy)
 # while replacing the sha256-verified package payloads in the vendored tree.
 RUN curl --fail --location --silent --show-error \

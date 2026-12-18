@@ -26,8 +26,8 @@ into `firmware` (ADR-0004).
 | undici | `6.29.2` tarball, sha256 `34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76fb` | MIT | Patches emsdk-bundled npm |
 | cross-spawn | `7.1.2` tarball, sha256 `0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101` | MIT | Patches emsdk-vendored copy (CVE-2026-137199) |
 | ws | 8.23.3 (in-place swap of the emsdk-vendored copy, `WS_VERSION`/`WS_SHA256`) | MIT | Patches Emscripten's bundled runtime |
-| vite | `8.3.7` tarball, sha256 `88296b635f664eb07c07d593a3c4ea06ef295b05205c03adb43d2e381246c319` | MIT | Patches emsdk-vendored copy (CVE-2026-140097) |
-| rolldown | `1.2.18` with `@rolldown/binding-linux-x64-gnu` `1.2.18`, sha256-pinned by `ROLLDOWN_SHA256`/`ROLLDOWN_BINDING_SHA256` | MIT | Required by the patched vite closure |
+| vite | `8.3.8` tarball, sha256 `96b14ea41f889b70b1ccf74dd5861e365816fce8632c5073ce8d70c90509738b` | MIT | Patches emsdk-vendored copy (CVE-2026-140097) |
+| rolldown | `1.2.19` with `@rolldown/binding-linux-x64-gnu` `1.2.19`, sha256-pinned by `ROLLDOWN_SHA256`/`ROLLDOWN_BINDING_SHA256` | MIT | Required by the patched vite closure |
 | openhands-sdk / openhands-tools | `1.73.1` (sdk-check group) | MIT | Plugin-load verification |
 | mruby | `4.1.1` release tarball with bundled Prism, sha256 `6cda5e4653568443f92006a0e46febd746098bd789ebac1feafa2498b953f299` | MIT | `mrbc` bytecode compiler (build-time tool) |
 | mruby/c | master `2dec4802b09be1fc12f388d3c9267ffd9dc6c404`, sha256 `0860de6a2b4e8adf682e14f3e0f1df7114abdb8749be23ea39cf0133f5b16b84` | BSD-3-Clause | VM + HAL sources compiled into products (`/opt/mrubyc/REF`) |

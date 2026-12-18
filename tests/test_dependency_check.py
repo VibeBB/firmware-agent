@@ -531,11 +531,13 @@ def test_check_bundled_vite_rolldown_track_pins(tmp_path: Path):
         "FROM scratch\nARG VITE_VERSION=8.3.7\nARG ROLLDOWN_VERSION=1.2.18\n",
         encoding="utf-8",
     )
-    payloads = {
-        "https://registry.npmjs.org/vite": {"versions": {"8.3.7": {}, "8.3.8": {}}},
-        "https://registry.npmjs.org/rolldown": {"versions": {"1.2.18": {}, "1.2.19": {}}},
+    payloads: dict[str, Any] = {
+        "https://registry.npmjs.org/vite": {"versions": {"8.3.7": {}, "8.3.9": {}, "8.4.4": {}}},
+        "https://registry.npmjs.org/rolldown": {
+            "versions": {"1.2.18": {}, "1.2.20": {}, "1.5.1": {}}
+        },
         "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu": {
-            "versions": {"1.2.18": {}, "1.2.19": {}}
+            "versions": {"1.2.18": {}, "1.2.20": {}, "1.5.1": {}}
         },
     }
     statuses = [
@@ -548,5 +550,5 @@ def test_check_bundled_vite_rolldown_track_pins(tmp_path: Path):
         "rolldown",
         "@rolldown/binding-linux-x64-gnu",
     ]
-    assert [status.latest for status in statuses] == ["8.3.8", "1.2.19", "1.2.19"]
+    assert [status.latest for status in statuses] == ["8.3.9", "1.2.20", "1.2.20"]
     assert all(status.outdated for status in statuses)

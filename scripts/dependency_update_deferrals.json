@@ -27,27 +27,6 @@
       "latest": "27.04",
       "review_by": "2027-05-01",
       "reason": "Ubuntu 27.04 is still the future/non-LTS line as of 2026-12-10; the tools images intentionally stay on the Ubuntu 26.04 LTS base until 27.04 is released and the toolchain packages are validated. Re-check after the 27.04 release."
-    },
-    {
-      "surface": "bundled",
-      "name": "vite",
-      "latest": "8.4.4",
-      "review_by": "2027-03-18",
-      "reason": "vite is an emsdk-vendored internal dependency. The image adopts the least-invasive security backport 8.3.7 for CVE-2026-140097; defer the feature-bearing 8.4 line until the emsdk stage rebases or a full vendored-closure review adopts it."
-    },
-    {
-      "surface": "bundled",
-      "name": "rolldown",
-      "latest": "1.5.1",
-      "review_by": "2027-03-18",
-      "reason": "rolldown is patched only because vite 8.3.7 requires 1.2.18. Defer the feature-bearing 1.5 line with the vite 8.4 line until the emsdk stage rebases or a full vendored-closure review adopts it."
-    },
-    {
-      "surface": "bundled",
-      "name": "@rolldown/binding-linux-x64-gnu",
-      "latest": "1.5.1",
-      "review_by": "2027-03-18",
-      "reason": "The native binding must track the patched rolldown package exactly. Defer the feature-bearing 1.5 line with rolldown until the emsdk stage rebases or a full vendored-closure review adopts it."
     }
   ]
 }

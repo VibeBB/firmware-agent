@@ -1164,7 +1164,7 @@ def check_bundled_vite(
     *,
     fetch_json: FetchJson = _default_fetch_json,
 ) -> list[DependencyStatus]:
-    return _check_bundled_package(repo_root, "vite", _VITE_ARG, fetch_json)
+    return _check_bundled_package(repo_root, "vite", _VITE_ARG, fetch_json, patch_line=True)
 
 
 def check_bundled_rolldown(
@@ -1172,7 +1172,7 @@ def check_bundled_rolldown(
     *,
     fetch_json: FetchJson = _default_fetch_json,
 ) -> list[DependencyStatus]:
-    return _check_bundled_package(repo_root, "rolldown", _ROLLDOWN_ARG, fetch_json)
+    return _check_bundled_package(repo_root, "rolldown", _ROLLDOWN_ARG, fetch_json, patch_line=True)
 
 
 def check_bundled_rolldown_binding(
@@ -1185,11 +1185,17 @@ def check_bundled_rolldown_binding(
         "@rolldown/binding-linux-x64-gnu",
         _ROLLDOWN_BINDING_ARG,
         fetch_json,
+        patch_line=True,
     )
 
 
 def _check_bundled_package(
-    repo_root: Path, name: str, version_arg: re.Pattern[str], fetch_json: FetchJson
+    repo_root: Path,
+    name: str,
+    version_arg: re.Pattern[str],
+    fetch_json: FetchJson,
+    *,
+    patch_line: bool = False,
 ) -> list[DependencyStatus]:
     source = "docker/"
     pin = ""
@@ -1205,7 +1211,11 @@ def _check_bundled_package(
     latest = ""
     try:
         packument = fetch_json(f"https://registry.npmjs.org/{name}")
-        latest = _latest_in_major(packument, pin.split(".")[0])
+        latest = (
+            _latest_in_minor(packument, pin)
+            if patch_line
+            else _latest_in_major(packument, pin.split(".")[0])
+        )
     except (OSError, ValueError, AttributeError):
         latest = ""
     return [
@@ -1220,6 +1230,22 @@ def _check_bundled_package(
             fetch_failed=not latest,
         )
     ]
+
+
+def _latest_in_minor(packument: dict[str, Any], version: str) -> str:
+    parts = version.split(".")
+    if len(parts) < 2:
+        return ""
+    prefix = ".".join(parts[:2]) + "."
+    versions: list[str] = [
+        v
+        for v in packument.get("versions", {})
+        if isinstance(v, str)
+        and v.startswith(prefix)
+        and all(part.isdigit() for part in v.split("."))
+    ]
+    versions.sort(key=lambda v: [int(p) for p in v.split(".")])
+    return versions[-1] if versions else ""
 
 
 def _pkg_version_tuple(version: str) -> tuple[int, ...]:
