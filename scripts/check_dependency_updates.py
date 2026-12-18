@@ -100,7 +100,7 @@ def _default_run_uv(command: list[str], cwd: Path) -> str:
         check=True,
         timeout=SUBPROCESS_TIMEOUT_SECONDS,
     )
-    return result.stdout
+    return result.stdout + result.stderr
 
 
 def _default_list_remote_tags(url: str) -> list[str]:
@@ -1032,6 +1032,9 @@ _UNDICI_PACKUMENT_URL = "https://registry.npmjs.org/undici"
 _UNDICI_ARG = re.compile(r"^ARG\s+UNDICI_VERSION=(\S+)", re.M)
 _CROSS_SPAWN_ARG = re.compile(r"^ARG\s+CROSS_SPAWN_VERSION=(\S+)", re.M)
 _WS_ARG = re.compile(r"^ARG\s+WS_VERSION=(\S+)", re.M)
+_VITE_ARG = re.compile(r"^ARG\s+VITE_VERSION=(\S+)", re.M)
+_ROLLDOWN_ARG = re.compile(r"^ARG\s+ROLLDOWN_VERSION=(\S+)", re.M)
+_ROLLDOWN_BINDING_ARG = re.compile(r"^ARG\s+ROLLDOWN_VERSION=(\S+)", re.M)
 
 
 def _dict_get(payload: object, key: str) -> Any:
@@ -1055,7 +1058,11 @@ def _bundled_undici_version(tarball: bytes) -> str:
 
 def _latest_in_major(packument: dict[str, Any], major: str) -> str:
     versions: list[str] = [
-        v for v in packument.get("versions", {}) if isinstance(v, str) and v.startswith(f"{major}.")
+        v
+        for v in packument.get("versions", {})
+        if isinstance(v, str)
+        and v.startswith(f"{major}.")
+        and all(part.isdigit() for part in v.split("."))
     ]
     versions.sort(key=lambda v: [int(p) for p in v.split(".")])
     return versions[-1] if versions else ""
@@ -1152,8 +1159,43 @@ def check_bundled_ws(
     return _check_bundled_package(repo_root, "ws", _WS_ARG, fetch_json)
 
 
+def check_bundled_vite(
+    repo_root: Path,
+    *,
+    fetch_json: FetchJson = _default_fetch_json,
+) -> list[DependencyStatus]:
+    return _check_bundled_package(repo_root, "vite", _VITE_ARG, fetch_json, patch_line=True)
+
+
+def check_bundled_rolldown(
+    repo_root: Path,
+    *,
+    fetch_json: FetchJson = _default_fetch_json,
+) -> list[DependencyStatus]:
+    return _check_bundled_package(repo_root, "rolldown", _ROLLDOWN_ARG, fetch_json, patch_line=True)
+
+
+def check_bundled_rolldown_binding(
+    repo_root: Path,
+    *,
+    fetch_json: FetchJson = _default_fetch_json,
+) -> list[DependencyStatus]:
+    return _check_bundled_package(
+        repo_root,
+        "@rolldown/binding-linux-x64-gnu",
+        _ROLLDOWN_BINDING_ARG,
+        fetch_json,
+        patch_line=True,
+    )
+
+
 def _check_bundled_package(
-    repo_root: Path, name: str, version_arg: re.Pattern[str], fetch_json: FetchJson
+    repo_root: Path,
+    name: str,
+    version_arg: re.Pattern[str],
+    fetch_json: FetchJson,
+    *,
+    patch_line: bool = False,
 ) -> list[DependencyStatus]:
     source = "docker/"
     pin = ""
@@ -1169,7 +1211,11 @@ def _check_bundled_package(
     latest = ""
     try:
         packument = fetch_json(f"https://registry.npmjs.org/{name}")
-        latest = _latest_in_major(packument, pin.split(".")[0])
+        latest = (
+            _latest_in_minor(packument, pin)
+            if patch_line
+            else _latest_in_major(packument, pin.split(".")[0])
+        )
     except (OSError, ValueError, AttributeError):
         latest = ""
     return [
@@ -1184,6 +1230,22 @@ def _check_bundled_package(
             fetch_failed=not latest,
         )
     ]
+
+
+def _latest_in_minor(packument: dict[str, Any], version: str) -> str:
+    parts = version.split(".")
+    if len(parts) < 2:
+        return ""
+    prefix = ".".join(parts[:2]) + "."
+    versions: list[str] = [
+        v
+        for v in packument.get("versions", {})
+        if isinstance(v, str)
+        and v.startswith(prefix)
+        and all(part.isdigit() for part in v.split("."))
+    ]
+    versions.sort(key=lambda v: [int(p) for p in v.split(".")])
+    return versions[-1] if versions else ""
 
 
 def _pkg_version_tuple(version: str) -> tuple[int, ...]:
@@ -1221,6 +1283,9 @@ def check_dependency_updates(
         *check_bundled_undici(repo_root, fetch_json=fetch_json),
         *check_bundled_cross_spawn(repo_root, fetch_json=fetch_json),
         *check_bundled_ws(repo_root, fetch_json=fetch_json),
+        *check_bundled_vite(repo_root, fetch_json=fetch_json),
+        *check_bundled_rolldown(repo_root, fetch_json=fetch_json),
+        *check_bundled_rolldown_binding(repo_root, fetch_json=fetch_json),
     ]
 
 

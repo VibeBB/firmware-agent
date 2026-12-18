@@ -1,5 +1,19 @@
 # Dependency update review
 
+## 2026-12-18 update (sdk 1.73.1, uv 0.14.0, codeql-action v4.39.7)
+
+sdk/tools `==1.67.0` -> `==1.73.1`, uv `==0.13.13` -> `==0.14.0`,
+pytest-xdist `3.8.0` -> `3.9.0`, ruff `0.17.6` -> `0.17.8`, and
+codeql-action v4.39.6 -> v4.39.7. Python lockfiles were regenerated with
+uv 0.14.0, including checker-visible transitive maintenance updates. The
+dependency checker now parses uv dry-run update lines from stderr as well as
+stdout because uv 0.14.0 emits those lines on stderr; this keeps the
+transitive-drift surface exhaustive.
+Full shared changelog review:
+[SDK v1.73.1 feature evaluation](research/sdk-v1.73.1-feature-evaluation.md).
+
+Repo-specific updates: mruby `4.1.0` -> `4.1.1` and ws `8.23.1` -> `8.23.3`. mruby is a security-only memory-safety release. ws 8.23.2/8.23.3 fix close-frame and DoS-related behavior in the vendored Emscripten npm patch without changing the patch mechanism.
+
 ## 2026-12-06 mruby compiler update
 
 - [mruby 4.1.0](https://github.com/mruby/mruby/blob/4.1.0/NEWS.md):
