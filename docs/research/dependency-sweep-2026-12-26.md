@@ -115,3 +115,23 @@ out-of-bounds write in growable JIT stacks. The new high-level APIs are not
 adopted because this repository does not call PCRE2 directly. The runtime
 pin is adopted solely as a hash-verified compatibility and security
 dependency of the cppcheck subprocess.
+
+## Follow-up bundled npm dependency evaluation: tar 7.5.24 and http-cache-semantics 4.3.0
+
+The node-tar 7.x/8.x changelog and migration notes were reviewed before
+selecting the patch line. tar 8 is a deliberate API rewrite: it removes
+callbacks and Node.js streams, makes commands promise/web-stream based, and
+removes the stream-shaped `Pack`/`Unpack`/`Parser` API that npm and pacote
+still use. Replacing npm's vendored tar with 8.x is therefore not a safe
+in-place dependency update. tar 7.5.24 is the latest compatible 7.x release;
+its patch line carries the available tar security fixes while retaining the
+same dependency ranges as the vendored copies. The remaining advisories whose
+only fixed line is tar 8.x stay time-boxed in `.trivyignore` until npm,
+nodejs-wheel, or code-server migrates to a compatible fixed bundle.
+
+The http-cache-semantics 4.2.0 -> 4.3.0 package diff was reviewed. It fixes
+Vary matching (including `*` inside a list and missing-header comparison) and
+exposes the cached response status in the evaluation result. The Vary fix is
+security-relevant cache correctness; the status accessor is not adopted
+directly because this repository does not call the package. Both tarballs are
+sha256-pinned and patched only into npm's vendored trees.

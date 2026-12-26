@@ -268,6 +268,14 @@ ARG UNDICI_SHA256=34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76
 ARG CROSS_SPAWN_VERSION=7.1.2
 # sha256 of https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz
 ARG CROSS_SPAWN_SHA256=0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101
+# npm's vendored tar 7.x line remains ABI/API-compatible with the npm trees
+# here; tar 8 removes the callback/Node-stream API npm and pacote use.
+ARG TAR_VERSION=7.5.24
+# sha256 of https://registry.npmjs.org/tar/-/tar-7.5.24.tgz
+ARG TAR_SHA256=c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6
+ARG HTTP_CACHE_SEMANTICS_VERSION=4.3.0
+# sha256 of https://registry.npmjs.org/http-cache-semantics/-/http-cache-semantics-4.3.0.tgz
+ARG HTTP_CACHE_SEMANTICS_SHA256=d75e1e6a11587954da5e2f0e2b5c4b397a16d28cc2f7bdf64e9027fc2fe593ee
 ARG WS_VERSION=8.23.4
 ARG WS_SHA256=59990f8b4b3109a7ad3ce00796bf5bfc59a87e2897e9d104b799e0517339ac76
 # The emsdk stage still vendors vite 8.3.5 (CVE-2026-140097). Patch vite and
@@ -305,6 +313,33 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
         && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json"; \
     done < /tmp/cross-spawn.list \
     && rm -f /tmp/cross-spawn.tgz /tmp/cross-spawn.list \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/node-tar.tgz "https://registry.npmjs.org/tar/-/tar-${TAR_VERSION}.tgz" \
+    && echo "${TAR_SHA256}  /tmp/node-tar.tgz" | sha256sum --check \
+    && find /opt/emsdk -type d -path '*/npm/node_modules/tar' > /tmp/node-tar.list \
+    && test -s /tmp/node-tar.list \
+    && while IFS= read -r target; do \
+        rm -rf "${target}" \
+        && mkdir -p "${target}" \
+        && tar -xzf /tmp/node-tar.tgz -C "${target}" --strip-components=1 \
+        && grep -F "\"version\": \"${TAR_VERSION}\"" "${target}/package.json"; \
+    done < /tmp/node-tar.list \
+    && rm -f /tmp/node-tar.tgz /tmp/node-tar.list \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/http-cache-semantics.tgz \
+        "https://registry.npmjs.org/http-cache-semantics/-/http-cache-semantics-${HTTP_CACHE_SEMANTICS_VERSION}.tgz" \
+    && echo "${HTTP_CACHE_SEMANTICS_SHA256}  /tmp/http-cache-semantics.tgz" | sha256sum --check \
+    && find /opt/emsdk -type d -path '*/npm/node_modules/http-cache-semantics' > /tmp/http-cache-semantics.list \
+    && test -s /tmp/http-cache-semantics.list \
+    && while IFS= read -r target; do \
+        rm -rf "${target}" \
+        && mkdir -p "${target}" \
+        && tar -xzf /tmp/http-cache-semantics.tgz -C "${target}" --strip-components=1 \
+        && grep -F "\"version\": \"${HTTP_CACHE_SEMANTICS_VERSION}\"" "${target}/package.json"; \
+    done < /tmp/http-cache-semantics.list \
+    && rm -f /tmp/http-cache-semantics.tgz /tmp/http-cache-semantics.list \
     && curl --fail --location --silent --show-error \
         --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
         --output /tmp/ws.tgz "https://registry.npmjs.org/ws/-/ws-${WS_VERSION}.tgz" \

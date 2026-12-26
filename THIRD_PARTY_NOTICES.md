@@ -26,6 +26,8 @@ into `firmware` (ADR-0004).
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
 | undici | `6.29.2` tarball, sha256 `34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76fb` | MIT | Patches emsdk-bundled npm |
 | cross-spawn | `7.1.2` tarball, sha256 `0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101` | MIT | Patches emsdk-vendored copy (CVE-2026-137199) |
+| tar | `7.5.24` tarball, sha256 `c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6` | BlueOak-1.0.0 | Patches npm copies in emsdk |
+| http-cache-semantics | `4.3.0` tarball, sha256 `d75e1e6a11587954da5e2f0e2b5c4b397a16d28cc2f7bdf64e9027fc2fe593ee` | BSD-2-Clause | Patches npm copies in emsdk |
 | ws | 8.23.4 (in-place swap of the emsdk-vendored copy, `WS_VERSION`/`WS_SHA256`) | MIT | Patches Emscripten's bundled runtime |
 | vite | `8.3.8` tarball, sha256 `96b14ea41f889b70b1ccf74dd5861e365816fce8632c5073ce8d70c90509738b` | MIT | Patches emsdk-vendored copy (CVE-2026-140097) |
 | rolldown | `1.2.19` with `@rolldown/binding-linux-x64-gnu` `1.2.19`, sha256-pinned by `ROLLDOWN_SHA256`/`ROLLDOWN_BINDING_SHA256` | MIT | Required by the patched vite closure |
