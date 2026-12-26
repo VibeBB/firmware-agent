@@ -497,7 +497,7 @@ def check_git_clones(
     return statuses
 
 
-_DOCKER_ARG = re.compile(r"^ARG\s+([A-Z_]+)=([^\s#]+)", re.MULTILINE)
+_DOCKER_ARG = re.compile(r"^ARG\s+([A-Z][A-Z0-9_]*)=([^\s#]+)", re.MULTILINE)
 _DOCKER_FROM = re.compile(r"^FROM\s+([^\s:@]+)(?::([^\s@]+))?", re.MULTILINE)
 _DOCKERFILES = ["firmware-tools.Dockerfile"]
 _MRUBY_MANIFEST = "docker/third_party.manifest"
@@ -728,9 +728,10 @@ def check_docker_args(
 
 _DOCKER_DEB_UPSTREAMS = {
     # ARG name -> Debian source package tracked in unstable (sid). The
-    # Dockerfile pins a snapshot.debian.org .deb instead of the resolute apt
-    # version, so sid is the upstream of record for the pin.
+    # Dockerfile pins snapshot.debian.org .debs instead of the resolute apt
+    # versions, so sid is the upstream of record for the pins.
     "CPPCHECK_VERSION": "cppcheck",
+    "PCRE2_VERSION": "pcre2",
 }
 
 
