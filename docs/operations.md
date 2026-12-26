@@ -18,18 +18,22 @@ parent and symlink paths. The Docker worker binds only that workspace.
 This binding is not authenticated per conversation: the model can name any
 registered workspace. Do not register workspaces that this agent must not access.
 
-## 2026-12-06 bundled Node dependency deferrals
+## 2026-12-26 bundled Node dependency deferrals
 
-The exact audited IDs in the bundled Node block of `.trivyignore`
-expire **2026-12-20**. The affected packages are tar 7.5.16.
-Source: Emscripten SDK 7.0.3 bundled npm.
+The npm-vendored copies are now patched in place to tar 7.5.24 and
+http-cache-semantics 4.3.0. The affected pre-patch package was tar 7.5.16
+in Emscripten SDK 7.0.3 bundled npm.
 
-The tar fixes require 7.5.24, 8.0.0, or 8.0.2 depending on the ID.
-Forcing tar 8 into npm is incompatible.
-Track https://github.com/emscripten-core/emsdk/releases.
-Re-scan on an upstream release or by the expiration date, whichever
-comes first, and remove these entries once a compatible bundle clears
-the findings. This does not change npm internals or the remaining gate.
+tar 7.5.24 is the latest compatible 7.x release. tar 8 is not an in-place
+replacement for npm because it removes the callback and Node-stream APIs
+that npm and pacote still use, so only the advisory fixed in the 7.x line
+(CVE-2026-140242) is cleared by the patch. The v8-only tar advisories in
+the bundled Node block remain upstream-owned and expire **2027-01-23**.
+Re-scan on an npm/nodejs-wheel/code-server migration to a compatible fixed
+bundle or by the expiration date, whichever comes first, and remove the
+entries once the findings clear. The http-cache-semantics 4.3.0 patch is a
+direct cache-correctness fix and needs no waiver.
+
 
 ## Release process
 
