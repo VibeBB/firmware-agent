@@ -48,8 +48,15 @@ def platformio_pin_error(project_dir: Path, env: str) -> str | None:
     )
     if platform is None:
         return f"[{section}] declares no platform"
-    if not _PINNED_PLATFORM.match(platform.strip()):
-        return f"[{section}] platform {platform.strip()!r} is not pinned to an exact version"
+    platform = platform.strip()
+    sysenv = re.fullmatch(r"\$\{sysenv\.([A-Za-z_][A-Za-z0-9_]*)\}", platform)
+    if sysenv:
+        resolved = os.environ.get(sysenv.group(1), "")
+        if not resolved:
+            return f"[{section}] platform {platform!r} has no value in {sysenv.group(1)}"
+        platform = resolved
+    if not _PINNED_PLATFORM.match(platform):
+        return f"[{section}] platform {platform!r} is not pinned to an exact version"
     return None
 
 

@@ -135,3 +135,31 @@ exposes the cached response status in the evaluation result. The Vary fix is
 security-relevant cache correctness; the status accessor is not adopted
 directly because this repository does not call the package. Both tarballs are
 sha256-pinned and patched only into npm's vendored trees.
+
+## Follow-up Espressif platform evaluation: espressif32 7.1.3 -> 9.0.0
+
+The complete PlatformIO espressif32 v8.0.0 and v9.0.0 release notes, the
+ESP-IDF v6.1.1 release notes, the Arduino-ESP32 4.0.0 changelog, and the
+esptool v5.4.0 notes were reviewed before adoption. v8.0.0 adds boards,
+Arduino 3.3.12, prebuilt esptool 5.4 binaries, and removes the deprecated
+upstream-Arduino fallback. v9.0.0 adds Arduino 4.0.0, ESP-IDF 6.1.1,
+initial C5/H2 support, and Python 3.15 support. ESP-IDF 6.1.1 is a bugfix
+release; its plain-HTTP OTA rejection, supplicant security ports, HTTP
+request-smuggling fix, cache/boot fixes, and peripheral bugfixes are
+consumed automatically. The HTTPD body-limit Kconfig, BLE Audio/ISO API
+changes, key-manager removal, new ISP/LCD features, and Arduino network,
+USB, OTA, hash, timer, and board features are not adopted because this
+repository's only Espressif example uses the ESP-IDF GPIO/LEDC/FreeRTOS
+APIs rather than those subsystems. Arduino-ESP32 is installed as part of
+the platform but is not a supported framework in the examples.
+
+The migration has two breaking packaging/CLI changes that are adopted:
+PlatformIO now resolves the prebuilt `tool-esptool` executable instead of
+the Python `tool-esptoolpy` package, and esptool v5 uses the hyphenated
+`merge-bin` command, and `--fill-flash-size` is deprecated in favor of
+`--pad-to-size`. `merge_flash.py` was migrated accordingly. The
+platform pin is exported once by the tools image as
+`ESPRESSIF32_PLATFORM`; the example's `platformio.ini` resolves
+`${sysenv.ESPRESSIF32_PLATFORM}` instead of duplicating the literal, and
+the deterministic pin gate resolves the same system-environment indirection
+before requiring an exact `name@x.y.z` pin.

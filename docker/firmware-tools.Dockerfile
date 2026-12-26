@@ -70,7 +70,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG IMAGE_REVISION=unknown
 ARG SDCC_VERSION
 ARG PLATFORMIO_VERSION=6.2.0
-ARG ESPRESSIF32_PLATFORM=espressif32@7.1.3
+ARG ESPRESSIF32_PLATFORM=espressif32@9.0.0
 ARG ESP_QEMU_RELEASE=esp-develop-9.2.2-20261109
 ARG ESP_QEMU_ASSET=qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz
 ARG ESP_QEMU_SHA256=fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815
@@ -109,6 +109,7 @@ ENV PLATFORMIO_CORE_DIR=/opt/platformio
 ENV PLATFORMIO_SETTING_ENABLE_TELEMETRY=no
 ENV PLATFORMIO_SETTING_CHECK_PLATFORMIO_INTERVAL=0
 ENV PLATFORMIO_SETTING_CHECK_PRUNE_SYSTEM_THRESHOLD=0
+ENV ESPRESSIF32_PLATFORM=${ESPRESSIF32_PLATFORM}
 ENV PATH="/opt/firmware/.venv/bin:/opt/esp-qemu/bin:/opt/platformio/packages/tool-xtensa-esp-elf-gdb/bin:/opt/pio/bin:/opt/mruby/bin:/opt/sdcc/bin:/opt/emsdk:/opt/emsdk/upstream/emscripten:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 ENV PYTHONPYCACHEPREFIX=/tmp/firmware-pycache
 ENV FW_MRUBYC_DIR=/opt/mrubyc \

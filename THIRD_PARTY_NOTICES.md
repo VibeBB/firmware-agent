@@ -19,7 +19,7 @@ into `firmware` (ADR-0004).
 | Cppcheck | Debian sid `cppcheck_2.23.0-1_amd64.deb`, sha256 `11dec2f04cd94ff7e7cbaa09d16ac99ef1d3952fbebc3452d606dfdfc2287700` | GPL-3.0 | Static analysis |
 | PCRE2 runtime | Debian sid `libpcre2-8-0_10.49-1_amd64.deb`, sha256 `854da48a72f55b3f6f20389b58a3e94bddd06dc02b2a9fadd006ccd0048d14ab` | BSD-3-Clause | Cppcheck runtime dependency (Ubuntu 26.04 ships only 10.46; Cppcheck 2.23 requires 10.47+) |
 | PlatformIO Core | `6.2.0` (pip) | Apache-2.0 | ESP-IDF builds |
-| PlatformIO `espressif32` platform, ESP-IDF, Xtensa toolchain, esptool, `xtensa-esp-elf-gdb` | `espressif32@7.1.3` (ESP-IDF 6.1; toolchain 15.2.0+20251204) | Apache-2.0 (platform, ESP-IDF, esptool: GPL-2.0), GPL-3.0 (GCC, GDB) | ESP32-S3 builds and debugging |
+| PlatformIO `espressif32` platform, ESP-IDF, Xtensa toolchain, esptool, `xtensa-esp-elf-gdb` | `espressif32@9.0.0` (ESP-IDF 6.1.1; toolchain 15.2.0+20251204; prebuilt esptool 5.4) | Apache-2.0 (platform, ESP-IDF, esptool: GPL-2.0), GPL-3.0 (GCC, GDB) | ESP32-S3 builds and debugging |
 | Espressif QEMU (`qemu-system-xtensa`) | release `esp-develop-9.2.2-20261109`, asset `qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz`, sha256 `fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815` | GPL-2.0-or-later | ESP32/ESP32-S3 simulation |
 | pydantic | `>=2` via `uv.lock` | MIT | Contract models |
 | mcp | `>=2` via `uv.lock` | MIT | MCP server |

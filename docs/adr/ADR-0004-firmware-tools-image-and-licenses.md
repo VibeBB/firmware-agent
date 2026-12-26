@@ -14,15 +14,17 @@ Results must be reproducible, and several tools are GPL-licensed.
 
 - `docker/firmware-tools.Dockerfile` builds one image from a
   digest-pinned `ubuntu:26.04` base, Ubuntu packages, PlatformIO
-  `6.2.0` with `espressif32@7.1.3` (ESP-IDF 6.1 and toolchain
+  `6.2.0` with `espressif32@9.0.0` (ESP-IDF 6.1.1 and toolchain
   `15.2.0+20251204` resolved by the platform), and the Espressif QEMU release
   `esp-develop-9.2.2-20260417` verified by sha256. The PlatformIO
   packages are warmed by building the ESP32-S3 example, so gates run with
   `--network none`. The Ubuntu 26.04 build resolves Cppcheck 2.19.0, GNU
   Arm GCC 14.2.1, GDB 17.1, and ARM QEMU 10.2.1; exact measured package
   versions are listed in `THIRD_PARTY_NOTICES.md`.
-- PlatformIO projects must pin `platform = name@x.y.z`; the build gate
-  fails otherwise.
+- PlatformIO projects must resolve `platform` to an exact `name@x.y.z`;
+  the build gate fails otherwise. Inside the tools image the example uses
+  `${sysenv.ESPRESSIF32_PLATFORM}` so the Dockerfile remains the single
+  version source.
 - GPL tools (GCC, GDB, QEMU, cppcheck, ESP-IDF components built into the
   user's image) are separate executables invoked as subprocesses; no GPL
   or AGPL code is imported into `firmware`. Source, release, checksum and

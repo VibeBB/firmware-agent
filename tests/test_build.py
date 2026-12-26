@@ -104,6 +104,17 @@ class TestPlatformioPin:
         )
         assert platformio_pin_error(tmp_path, "esp32") is None
 
+    def test_sysenv_platform(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        (tmp_path / "platformio.ini").write_text(
+            "[env:esp32]\nplatform = ${sysenv.ESPRESSIF32_PLATFORM}\n", encoding="utf-8"
+        )
+        monkeypatch.delenv("ESPRESSIF32_PLATFORM", raising=False)
+        assert "has no value" in (platformio_pin_error(tmp_path, "esp32") or "")
+        monkeypatch.setenv("ESPRESSIF32_PLATFORM", "espressif32")
+        assert "not pinned" in (platformio_pin_error(tmp_path, "esp32") or "")
+        monkeypatch.setenv("ESPRESSIF32_PLATFORM", "espressif32@9.0.0")
+        assert platformio_pin_error(tmp_path, "esp32") is None
+
 
 class TestRunBuild:
     def test_missing_tool(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
