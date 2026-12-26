@@ -10,7 +10,10 @@ Import("env")  # noqa: F821  # pyright: ignore[reportUndefinedVariable]
 def merge_flash(source, target, env):
     build = Path(env.subst("$BUILD_DIR"))
     platform = env.PioPlatform()
-    esptool_dir = platform.get_package_dir("tool-esptool")
+    try:
+        esptool_dir = platform.get_package_dir("tool-esptool")
+    except KeyError:
+        esptool_dir = None
     if esptool_dir is not None:
         command = [str(Path(esptool_dir) / "esptool")]
         merge_command = "merge-bin"
