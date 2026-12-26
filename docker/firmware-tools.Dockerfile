@@ -70,7 +70,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG IMAGE_REVISION=unknown
 ARG SDCC_VERSION
 ARG PLATFORMIO_VERSION=6.2.0
-ARG ESPRESSIF32_PLATFORM=espressif32@7.1.3
+ARG ESPRESSIF32_PLATFORM=espressif32@9.0.0
 ARG ESP_QEMU_RELEASE=esp-develop-9.2.2-20261109
 ARG ESP_QEMU_ASSET=qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz
 ARG ESP_QEMU_SHA256=fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815
@@ -109,6 +109,7 @@ ENV PLATFORMIO_CORE_DIR=/opt/platformio
 ENV PLATFORMIO_SETTING_ENABLE_TELEMETRY=no
 ENV PLATFORMIO_SETTING_CHECK_PLATFORMIO_INTERVAL=0
 ENV PLATFORMIO_SETTING_CHECK_PRUNE_SYSTEM_THRESHOLD=0
+ENV ESPRESSIF32_PLATFORM=${ESPRESSIF32_PLATFORM}
 ENV PATH="/opt/firmware/.venv/bin:/opt/esp-qemu/bin:/opt/platformio/packages/tool-xtensa-esp-elf-gdb/bin:/opt/pio/bin:/opt/mruby/bin:/opt/sdcc/bin:/opt/emsdk:/opt/emsdk/upstream/emscripten:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 ENV PYTHONPYCACHEPREFIX=/tmp/firmware-pycache
 ENV FW_MRUBYC_DIR=/opt/mrubyc \
@@ -268,6 +269,14 @@ ARG UNDICI_SHA256=34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76
 ARG CROSS_SPAWN_VERSION=7.1.2
 # sha256 of https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz
 ARG CROSS_SPAWN_SHA256=0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101
+# npm's vendored tar 7.x line remains ABI/API-compatible with the npm trees
+# here; tar 8 removes the callback/Node-stream API npm and pacote use.
+ARG TAR_VERSION=7.5.24
+# sha256 of https://registry.npmjs.org/tar/-/tar-7.5.24.tgz
+ARG TAR_SHA256=c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6
+ARG HTTP_CACHE_SEMANTICS_VERSION=4.3.0
+# sha256 of https://registry.npmjs.org/http-cache-semantics/-/http-cache-semantics-4.3.0.tgz
+ARG HTTP_CACHE_SEMANTICS_SHA256=d75e1e6a11587954da5e2f0e2b5c4b397a16d28cc2f7bdf64e9027fc2fe593ee
 ARG WS_VERSION=8.23.4
 ARG WS_SHA256=59990f8b4b3109a7ad3ce00796bf5bfc59a87e2897e9d104b799e0517339ac76
 # The emsdk stage still vendors vite 8.3.5 (CVE-2026-140097). Patch vite and
@@ -298,13 +307,49 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
     && echo "${CROSS_SPAWN_SHA256}  /tmp/cross-spawn.tgz" | sha256sum --check \
     && find /opt/emsdk -type d -name cross-spawn > /tmp/cross-spawn.list \
     && test -s /tmp/cross-spawn.list \
+    && failed=0 \
     && while IFS= read -r target; do \
         rm -rf "${target}" \
         && mkdir -p "${target}" \
         && tar -xzf /tmp/cross-spawn.tgz -C "${target}" --strip-components=1 \
-        && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json"; \
+        && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json" \
+        || failed=1; \
     done < /tmp/cross-spawn.list \
+    && test "${failed}" -eq 0 \
     && rm -f /tmp/cross-spawn.tgz /tmp/cross-spawn.list \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/node-tar.tgz "https://registry.npmjs.org/tar/-/tar-${TAR_VERSION}.tgz" \
+    && echo "${TAR_SHA256}  /tmp/node-tar.tgz" | sha256sum --check \
+    && find /opt/emsdk -type d -path '*/npm/node_modules/tar' > /tmp/node-tar.list \
+    && test -s /tmp/node-tar.list \
+    && failed=0 \
+    && while IFS= read -r target; do \
+        rm -rf "${target}" \
+        && mkdir -p "${target}" \
+        && tar -xzf /tmp/node-tar.tgz -C "${target}" --strip-components=1 \
+        && grep -F "\"version\": \"${TAR_VERSION}\"" "${target}/package.json" \
+        || failed=1; \
+    done < /tmp/node-tar.list \
+    && test "${failed}" -eq 0 \
+    && rm -f /tmp/node-tar.tgz /tmp/node-tar.list \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/http-cache-semantics.tgz \
+        "https://registry.npmjs.org/http-cache-semantics/-/http-cache-semantics-${HTTP_CACHE_SEMANTICS_VERSION}.tgz" \
+    && echo "${HTTP_CACHE_SEMANTICS_SHA256}  /tmp/http-cache-semantics.tgz" | sha256sum --check \
+    && find /opt/emsdk -type d -path '*/npm/node_modules/http-cache-semantics' > /tmp/http-cache-semantics.list \
+    && test -s /tmp/http-cache-semantics.list \
+    && failed=0 \
+    && while IFS= read -r target; do \
+        rm -rf "${target}" \
+        && mkdir -p "${target}" \
+        && tar -xzf /tmp/http-cache-semantics.tgz -C "${target}" --strip-components=1 \
+        && grep -F "\"version\": \"${HTTP_CACHE_SEMANTICS_VERSION}\"" "${target}/package.json" \
+        || failed=1; \
+    done < /tmp/http-cache-semantics.list \
+    && test "${failed}" -eq 0 \
+    && rm -f /tmp/http-cache-semantics.tgz /tmp/http-cache-semantics.list \
     && curl --fail --location --silent --show-error \
         --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
         --output /tmp/ws.tgz "https://registry.npmjs.org/ws/-/ws-${WS_VERSION}.tgz" \

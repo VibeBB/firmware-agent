@@ -19,13 +19,15 @@ into `firmware` (ADR-0004).
 | Cppcheck | Debian sid `cppcheck_2.23.0-1_amd64.deb`, sha256 `11dec2f04cd94ff7e7cbaa09d16ac99ef1d3952fbebc3452d606dfdfc2287700` | GPL-3.0 | Static analysis |
 | PCRE2 runtime | Debian sid `libpcre2-8-0_10.49-1_amd64.deb`, sha256 `854da48a72f55b3f6f20389b58a3e94bddd06dc02b2a9fadd006ccd0048d14ab` | BSD-3-Clause | Cppcheck runtime dependency (Ubuntu 26.04 ships only 10.46; Cppcheck 2.23 requires 10.47+) |
 | PlatformIO Core | `6.2.0` (pip) | Apache-2.0 | ESP-IDF builds |
-| PlatformIO `espressif32` platform, ESP-IDF, Xtensa toolchain, esptool, `xtensa-esp-elf-gdb` | `espressif32@7.1.3` (ESP-IDF 6.1; toolchain 15.2.0+20251204) | Apache-2.0 (platform, ESP-IDF, esptool: GPL-2.0), GPL-3.0 (GCC, GDB) | ESP32-S3 builds and debugging |
+| PlatformIO `espressif32` platform, ESP-IDF, Xtensa toolchain, esptool, `xtensa-esp-elf-gdb` | `espressif32@9.0.0` (ESP-IDF 6.1.1; toolchain 15.2.0+20251204; prebuilt esptool 5.4) | Apache-2.0 (platform, ESP-IDF, esptool: GPL-2.0), GPL-3.0 (GCC, GDB) | ESP32-S3 builds and debugging |
 | Espressif QEMU (`qemu-system-xtensa`) | release `esp-develop-9.2.2-20261109`, asset `qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz`, sha256 `fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815` | GPL-2.0-or-later | ESP32/ESP32-S3 simulation |
 | pydantic | `>=2` via `uv.lock` | MIT | Contract models |
 | mcp | `>=2` via `uv.lock` | MIT | MCP server |
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
 | undici | `6.29.2` tarball, sha256 `34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76fb` | MIT | Patches emsdk-bundled npm |
 | cross-spawn | `7.1.2` tarball, sha256 `0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101` | MIT | Patches emsdk-vendored copy (CVE-2026-137199) |
+| tar | `7.5.24` tarball, sha256 `c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6` | BlueOak-1.0.0 | Patches npm copies in emsdk |
+| http-cache-semantics | `4.3.0` tarball, sha256 `d75e1e6a11587954da5e2f0e2b5c4b397a16d28cc2f7bdf64e9027fc2fe593ee` | BSD-2-Clause | Patches npm copies in emsdk |
 | ws | 8.23.4 (in-place swap of the emsdk-vendored copy, `WS_VERSION`/`WS_SHA256`) | MIT | Patches Emscripten's bundled runtime |
 | vite | `8.3.8` tarball, sha256 `96b14ea41f889b70b1ccf74dd5861e365816fce8632c5073ce8d70c90509738b` | MIT | Patches emsdk-vendored copy (CVE-2026-140097) |
 | rolldown | `1.2.19` with `@rolldown/binding-linux-x64-gnu` `1.2.19`, sha256-pinned by `ROLLDOWN_SHA256`/`ROLLDOWN_BINDING_SHA256` | MIT | Required by the patched vite closure |

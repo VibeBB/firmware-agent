@@ -18,8 +18,10 @@ from scripts.check_dependency_updates import (
     _github_latest_tag,  # pyright: ignore[reportPrivateUsage]
     apply_deferrals,
     check_bundled_cross_spawn,
+    check_bundled_http_cache_semantics,
     check_bundled_rolldown,
     check_bundled_rolldown_binding,
+    check_bundled_tar,
     check_bundled_undici,
     check_bundled_vite,
     check_bundled_ws,
@@ -520,6 +522,29 @@ def test_check_bundled_cross_spawn_tracks_pin(tmp_path: Path):
     assert statuses[0].current == "7.1.0"
     assert statuses[0].latest == "7.2.0"
     assert statuses[0].outdated
+
+
+def test_check_bundled_tar_and_http_cache_semantics_track_pins(tmp_path: Path):
+    (tmp_path / "docker").mkdir()
+    (tmp_path / "docker" / "tools.Dockerfile").write_text(
+        "FROM scratch\nARG TAR_VERSION=7.5.23\nARG HTTP_CACHE_SEMANTICS_VERSION=4.2.0\n",
+        encoding="utf-8",
+    )
+    payloads: dict[str, Any] = {
+        "https://registry.npmjs.org/tar": {"versions": {"7.5.23": {}, "7.5.24": {}, "8.0.2": {}}},
+        "https://registry.npmjs.org/http-cache-semantics": {
+            "versions": {"4.2.0": {}, "4.3.0": {}, "5.0.0": {}}
+        },
+    }
+    statuses = [
+        *check_bundled_tar(tmp_path, fetch_json=lambda url: payloads[url]),
+        *check_bundled_http_cache_semantics(tmp_path, fetch_json=lambda url: payloads[url]),
+    ]
+    actual = [(status.name, status.current, status.latest, status.outdated) for status in statuses]
+    assert actual == [
+        ("tar", "7.5.23", "7.5.24", True),
+        ("http-cache-semantics", "4.2.0", "4.3.0", True),
+    ]
 
 
 def test_default_run_uv_reads_update_lines_from_stderr(tmp_path: Path) -> None:

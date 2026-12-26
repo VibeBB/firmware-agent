@@ -26,8 +26,8 @@ simulations are `core` fidelity: build the state machines and driver
 upper layers for `mps2-an385` from the same sources with a stub HAL that
 prints to the UART. ESP32-S3 runs the real ESP-IDF image; PlatformIO
 projects add a post-build script that merges bootloader, partition table
-and app into a full-size `flash.bin` with `esptool.py merge_bin
---fill-flash-size`.
+and app into a full-size `flash.bin` with the platform-pinned prebuilt
+`esptool merge-bin --pad-to-size` command.
 
 ## Gate `fw.sim.<id>`
 

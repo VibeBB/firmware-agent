@@ -9,19 +9,18 @@ Import("env")  # noqa: F821  # pyright: ignore[reportUndefinedVariable]
 
 def merge_flash(source, target, env):
     build = Path(env.subst("$BUILD_DIR"))
-    esptool = Path(env.PioPlatform().get_package_dir("tool-esptoolpy")) / "esptool.py"
+    esptool = Path(env.PioPlatform().get_package_dir("tool-esptool")) / "esptool"
     parts: list[str] = []
     for offset, image in env.get("FLASH_EXTRA_IMAGES", []):
         parts += [str(env.subst(offset)), str(env.subst(image))]
     parts += [str(env.subst("$ESP32_APP_OFFSET")), str(build / "firmware.bin")]
     subprocess.run(
         [
-            str(env.subst("$PYTHONEXE")),
             str(esptool),
             "--chip",
             "esp32s3",
-            "merge_bin",
-            "--fill-flash-size",
+            "merge-bin",
+            "--pad-to-size",
             "8MB",
             "-o",
             str(build / "flash.bin"),
