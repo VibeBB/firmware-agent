@@ -1,5 +1,10 @@
 # Dependency update review
 
+## 2026-12-26 update (mcp 2.4.1, harden-runner v2.24.1)
+
+mcp `2.3.0` -> `2.4.1`, harden-runner `v2.24.0` -> `v2.24.1`, and Python lockfiles were regenerated with uv 0.14.0, including checker-visible transitive maintenance updates. Heavyweight external artifacts were downloaded and hash-verified before pinning. The dependency checker reports zero non-deferred outdated rows after the sweep. Full changelog review: [dependency sweep 2026-12-26](research/dependency-sweep-2026-12-26.md).
+Repo-specific updates: Cppcheck `2.22.0-1` -> `2.23.0-1` and ws `8.23.3` -> `8.23.4`.
+
 ## 2026-12-18 update (sdk 1.73.1, uv 0.14.0, codeql-action v4.39.7)
 
 sdk/tools `==1.67.0` -> `==1.73.1`, uv `==0.13.13` -> `==0.14.0`,

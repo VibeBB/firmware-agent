@@ -78,9 +78,9 @@ ARG ESP_QEMU_SHA256=fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8
 # the image ships the newest release; the .deb is fetched from the permanent
 # snapshot.debian.org archive and verified before install. Its Depends are
 # satisfied from resolute (libc6 2.43, libtinyxml2-11, python3-pygments).
-ARG CPPCHECK_VERSION=2.22.0-1
-ARG CPPCHECK_DEB_URL=https://snapshot.debian.org/archive/debian/20261007T000000Z/pool/main/c/cppcheck/cppcheck_2.22.0-1_amd64.deb
-ARG CPPCHECK_DEB_SHA256=936dbeba9e147b2e9255c44b3c59c37f33373f118a271aac05799c85a45795c5
+ARG CPPCHECK_VERSION=2.23.0-1
+ARG CPPCHECK_DEB_URL=https://snapshot.debian.org/archive/debian/20261218T204649Z/pool/main/c/cppcheck/cppcheck_2.23.0-1_amd64.deb
+ARG CPPCHECK_DEB_SHA256=11dec2f04cd94ff7e7cbaa09d16ac99ef1d3952fbebc3452d606dfdfc2287700
 # mruby/c capability pins: third_party.manifest pins the mrbc bytecode compiler;
 # mruby/c tracks a master commit because release4.0.0 predates the AVR,
 # ESP32 and RP2040 HALs and the feature-off macros the gates need.
@@ -264,8 +264,8 @@ ARG UNDICI_SHA256=34fa0efc6d579df3d7519bdcd17ada0d9f5dfe5f655b76481a2bd5c9e43e76
 ARG CROSS_SPAWN_VERSION=7.1.2
 # sha256 of https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz
 ARG CROSS_SPAWN_SHA256=0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101
-ARG WS_VERSION=8.23.3
-ARG WS_SHA256=e993eee1617a52afb37bb28de867bff23d8b86cde76582d899b43b3a573d80e3
+ARG WS_VERSION=8.23.4
+ARG WS_SHA256=59990f8b4b3109a7ad3ce00796bf5bfc59a87e2897e9d104b799e0517339ac76
 # The emsdk stage still vendors vite 8.3.5 (CVE-2026-140097). Patch vite and
 # the rolldown package/binding it requires in place from sha256-verified
 # registry tarballs until the emsdk stage rebases.
