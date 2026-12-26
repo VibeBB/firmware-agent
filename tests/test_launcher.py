@@ -46,7 +46,11 @@ def test_docker_argv_passes_workspace_root_for_subdirectory(
 def test_docker_argv_injects_image_espressif_platform(monkeypatch: pytest.MonkeyPatch) -> None:
     module = _load_launcher()
     monkeypatch.delenv("ESPRESSIF32_PLATFORM", raising=False)
-    monkeypatch.setattr(module, "_image_espressif_platform", lambda image: "espressif32@9.0.0")
+
+    def image_platform(image: str) -> str:
+        return "espressif32@9.0.0"
+
+    monkeypatch.setattr(module, "_image_espressif_platform", image_platform)
     argv = module.docker_argv(image="img", source=None, inner_argv=["doctor"])
     env_pairs = [argv[index + 1] for index, arg in enumerate(argv) if arg == "-e"]
     assert "ESPRESSIF32_PLATFORM=espressif32@9.0.0" in env_pairs
@@ -55,7 +59,11 @@ def test_docker_argv_injects_image_espressif_platform(monkeypatch: pytest.Monkey
 def test_docker_argv_preserves_espressif_platform_override(monkeypatch: pytest.MonkeyPatch) -> None:
     module = _load_launcher()
     monkeypatch.setenv("ESPRESSIF32_PLATFORM", "espressif32@8.0.0")
-    monkeypatch.setattr(module, "_image_espressif_platform", lambda image: "espressif32@9.0.0")
+
+    def image_platform(image: str) -> str:
+        return "espressif32@9.0.0"
+
+    monkeypatch.setattr(module, "_image_espressif_platform", image_platform)
     argv = module.docker_argv(image="img", source=None, inner_argv=["doctor"])
     env_pairs = [argv[index + 1] for index, arg in enumerate(argv) if arg == "-e"]
     assert "ESPRESSIF32_PLATFORM=espressif32@8.0.0" in env_pairs
