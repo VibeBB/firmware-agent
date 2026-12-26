@@ -125,17 +125,27 @@ def test_docker_platformio_pin_uses_pypi_latest() -> None:
 
 def test_docker_debs_track_debian_sid() -> None:
     def fetch_json(url: str):
-        assert url == "https://sources.debian.org/api/src/cppcheck/"
+        if url == "https://sources.debian.org/api/src/cppcheck/":
+            return {
+                "versions": [
+                    {"version": "2.17.1-2", "suites": ["trixie"]},
+                    {"version": "2.23.0-1", "suites": ["sid"]},
+                ]
+            }
+        assert url == "https://sources.debian.org/api/src/pcre2/"
         return {
             "versions": [
-                {"version": "2.17.1-2", "suites": ["trixie"]},
-                {"version": "2.22.0-1", "suites": ["sid"]},
+                {"version": "10.46-1", "suites": ["trixie"]},
+                {"version": "10.49-1", "suites": ["sid"]},
             ]
         }
 
     statuses = check_docker_debs(ROOT, fetch_json=fetch_json)
     rows = [(s.name, s.current, s.latest, s.outdated) for s in statuses]
-    assert rows == [("CPPCHECK_VERSION", "2.22.0-1", "2.22.0-1", False)]
+    assert rows == [
+        ("CPPCHECK_VERSION", "2.23.0-1", "2.23.0-1", False),
+        ("PCRE2_VERSION", "10.49-1", "10.49-1", False),
+    ]
 
 
 def test_docker_debs_flag_newer_sid_release() -> None:

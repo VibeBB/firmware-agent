@@ -101,3 +101,17 @@ consumes XML v2 only.
 vendored Emscripten Node runtime path (payload-limit decompression abort and
 quadratic-time buffered-chunk processing). It is adopted as a hash-pinned
 security patch; the in-place swap mechanism is unchanged.
+
+## Follow-up runtime dependency evaluation: PCRE2 10.49-1
+
+Cppcheck 2.23.0-1 declares `libpcre2-8-0 (>= 10.47)`, while Ubuntu 26.04
+provides only 10.46. The complete upstream PCRE2 10.47, 10.48 and 10.49
+changelogs were reviewed before pinning the same Debian snapshot source.
+10.47 adds pattern-recursion capture returns, `pcre2_next_match`, improved
+compile diagnostics, `$+` substitution, AArch64 JIT SIMD, and validation or
+crash fixes; 10.48 updates Unicode to 17.0 and fixes serialization,
+substitution, JIT, integer-overflow and memory-safety issues; 10.49 fixes an
+out-of-bounds write in growable JIT stacks. The new high-level APIs are not
+adopted because this repository does not call PCRE2 directly. The runtime
+pin is adopted solely as a hash-verified compatibility and security
+dependency of the cppcheck subprocess.

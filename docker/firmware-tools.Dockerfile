@@ -76,11 +76,15 @@ ARG ESP_QEMU_ASSET=qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-g
 ARG ESP_QEMU_SHA256=fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815
 # cppcheck tracks Debian unstable (sid) instead of the resolute apt pin so
 # the image ships the newest release; the .deb is fetched from the permanent
-# snapshot.debian.org archive and verified before install. Its Depends are
-# satisfied from resolute (libc6 2.43, libtinyxml2-11, python3-pygments).
+# snapshot.debian.org archive and verified before install. Cppcheck 2.23
+# needs libpcre2 10.47 or newer, newer than resolute's 10.46, so the
+# libpcre2 runtime is pinned from the same snapshot alongside cppcheck.
 ARG CPPCHECK_VERSION=2.23.0-1
 ARG CPPCHECK_DEB_URL=https://snapshot.debian.org/archive/debian/20261218T204649Z/pool/main/c/cppcheck/cppcheck_2.23.0-1_amd64.deb
 ARG CPPCHECK_DEB_SHA256=11dec2f04cd94ff7e7cbaa09d16ac99ef1d3952fbebc3452d606dfdfc2287700
+ARG PCRE2_VERSION=10.49-1
+ARG PCRE2_DEB_URL=https://snapshot.debian.org/archive/debian/20261218T204649Z/pool/main/p/pcre2/libpcre2-8-0_10.49-1_amd64.deb
+ARG PCRE2_DEB_SHA256=854da48a72f55b3f6f20389b58a3e94bddd06dc02b2a9fadd006ccd0048d14ab
 # mruby/c capability pins: third_party.manifest pins the mrbc bytecode compiler;
 # mruby/c tracks a master commit because release4.0.0 predates the AVR,
 # ESP32 and RP2040 HALs and the feature-off macros the gates need.
@@ -352,20 +356,27 @@ RUN curl --fail --location --silent --show-error \
     && rm -f /tmp/vite.tgz /tmp/rolldown.tgz /tmp/rolldown-binding.tgz
 
 # cppcheck (static analysis gate tool) from the checksum-pinned Debian sid
-# .deb: the sid pin reaches upstream 2.22 while the resolute apt channel is
+# .deb: the sid pin reaches upstream 2.23 while the resolute apt channel is
 # stuck at 2.19. GPL-3.0; runs as a subprocess only.
 RUN curl --fail --location --silent --show-error \
         --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
         --output /tmp/cppcheck.deb \
         "${CPPCHECK_DEB_URL}" \
     && echo "${CPPCHECK_DEB_SHA256}  /tmp/cppcheck.deb" | sha256sum --check \
-    && apt-sources-fallback /tmp/cppcheck.deb \
-    && rm -rf /var/lib/apt/lists/* /tmp/cppcheck.deb \
+    && curl --fail --location --silent --show-error \
+        --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
+        --output /tmp/libpcre2.deb \
+        "${PCRE2_DEB_URL}" \
+    && echo "${PCRE2_DEB_SHA256}  /tmp/libpcre2.deb" | sha256sum --check \
+    && apt-sources-fallback /tmp/libpcre2.deb /tmp/cppcheck.deb \
+    && rm -rf /var/lib/apt/lists/* /tmp/cppcheck.deb /tmp/libpcre2.deb \
     && mkdir -p /usr/share/doc/cppcheck \
     && printf '%s\n' \
         "source=Debian unstable pool via snapshot.debian.org" \
         "version=${CPPCHECK_VERSION}" \
         "sha256=${CPPCHECK_DEB_SHA256}" \
+        "libpcre2_version=${PCRE2_VERSION}" \
+        "libpcre2_sha256=${PCRE2_DEB_SHA256}" \
         > /usr/share/doc/cppcheck/SOURCE
 
 RUN arm-none-eabi-gcc --version | head -1 \
