@@ -22,9 +22,12 @@ Results must be reproducible, and several tools are GPL-licensed.
   Arm GCC 14.2.1, GDB 17.1, and ARM QEMU 10.2.1; exact measured package
   versions are listed in `THIRD_PARTY_NOTICES.md`.
 - PlatformIO projects must resolve `platform` to an exact `name@x.y.z`;
-  the build gate fails otherwise. Inside the tools image the example uses
+  the build gate fails otherwise. The example uses
   `${sysenv.ESPRESSIF32_PLATFORM}` so the Dockerfile remains the single
-  version source.
+  version source; the image exports that value as both an environment
+  variable and the `firmware.espressif32.platform` label, and the launcher
+  injects the label value so a previously locked image keeps using the
+  platform it warmed.
 - GPL tools (GCC, GDB, QEMU, cppcheck, ESP-IDF components built into the
   user's image) are separate executables invoked as subprocesses; no GPL
   or AGPL code is imported into `firmware`. Source, release, checksum and

@@ -53,7 +53,7 @@ import workspace_broker  # noqa: E402
 _MODULES = {"mcp_server": "firmware.mcp_server"}
 _CONTAINER_SRC = "/plugin-src"
 _ENV_PREFIXES = ("OPENHANDS_", "FIRMWARE_")
-_ENV_KEYS = ("TMPDIR",)
+_ENV_KEYS = ("TMPDIR", "ESPRESSIF32_PLATFORM")
 _INSPECT_TIMEOUT_S = 30
 _DOCKER_INFO_TIMEOUT_S = 10
 _PULL_TIMEOUT_S = 900
@@ -395,6 +395,33 @@ def _container_user() -> str:
     return f"{os.getuid()}:{os.getgid()}"
 
 
+def _image_espressif_platform(image: str) -> str:
+    """Espressif platform baked into the tools image, or "" when unknown."""
+    docker = shutil.which("docker")
+    if docker is None:
+        return ""
+    try:
+        result = subprocess.run(
+            [
+                docker,
+                "image",
+                "inspect",
+                image,
+                "--format",
+                '{{index .Config.Labels "firmware.espressif32.platform"}}',
+            ],
+            capture_output=True,
+            text=True,
+            timeout=_INSPECT_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    if result.returncode != 0:
+        return ""
+    return result.stdout.strip()
+
+
 def docker_argv(
     image: str,
     source: Path | None,
@@ -442,6 +469,10 @@ def docker_argv(
             argv += ["-e", f"{key}={value}"]
     for key, value in _CONTAINER_ENV.items():
         argv += ["-e", f"{key}={value}"]
+    if "ESPRESSIF32_PLATFORM" not in os.environ:
+        espressif_platform = _image_espressif_platform(image)
+        if espressif_platform:
+            argv += ["-e", f"ESPRESSIF32_PLATFORM={espressif_platform}"]
     return [*argv, image, *inner_argv]
 
 

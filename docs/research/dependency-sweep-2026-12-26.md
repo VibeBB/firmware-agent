@@ -160,6 +160,8 @@ the Python `tool-esptoolpy` package, and esptool v5 uses the hyphenated
 `--pad-to-size`. `merge_flash.py` was migrated accordingly. The
 platform pin is exported once by the tools image as
 `ESPRESSIF32_PLATFORM`; the example's `platformio.ini` resolves
-`${sysenv.ESPRESSIF32_PLATFORM}` instead of duplicating the literal, and
-the deterministic pin gate resolves the same system-environment indirection
-before requiring an exact `name@x.y.z` pin.
+`${sysenv.ESPRESSIF32_PLATFORM}` instead of duplicating the literal, the
+deterministic pin gate resolves the same system-environment indirection
+before requiring an exact `name@x.y.z` pin, and the launcher injects the
+image's `firmware.espressif32.platform` label so previously locked images
+select the platform generation they actually warmed.
