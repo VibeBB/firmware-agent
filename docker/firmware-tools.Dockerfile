@@ -307,12 +307,15 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
     && echo "${CROSS_SPAWN_SHA256}  /tmp/cross-spawn.tgz" | sha256sum --check \
     && find /opt/emsdk -type d -name cross-spawn > /tmp/cross-spawn.list \
     && test -s /tmp/cross-spawn.list \
+    && failed=0 \
     && while IFS= read -r target; do \
         rm -rf "${target}" \
         && mkdir -p "${target}" \
         && tar -xzf /tmp/cross-spawn.tgz -C "${target}" --strip-components=1 \
-        && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json"; \
+        && grep -F "\"version\": \"${CROSS_SPAWN_VERSION}\"" "${target}/package.json" \
+        || failed=1; \
     done < /tmp/cross-spawn.list \
+    && test "${failed}" -eq 0 \
     && rm -f /tmp/cross-spawn.tgz /tmp/cross-spawn.list \
     && curl --fail --location --silent --show-error \
         --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
@@ -320,12 +323,15 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
     && echo "${TAR_SHA256}  /tmp/node-tar.tgz" | sha256sum --check \
     && find /opt/emsdk -type d -path '*/npm/node_modules/tar' > /tmp/node-tar.list \
     && test -s /tmp/node-tar.list \
+    && failed=0 \
     && while IFS= read -r target; do \
         rm -rf "${target}" \
         && mkdir -p "${target}" \
         && tar -xzf /tmp/node-tar.tgz -C "${target}" --strip-components=1 \
-        && grep -F "\"version\": \"${TAR_VERSION}\"" "${target}/package.json"; \
+        && grep -F "\"version\": \"${TAR_VERSION}\"" "${target}/package.json" \
+        || failed=1; \
     done < /tmp/node-tar.list \
+    && test "${failed}" -eq 0 \
     && rm -f /tmp/node-tar.tgz /tmp/node-tar.list \
     && curl --fail --location --silent --show-error \
         --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
@@ -334,12 +340,15 @@ RUN for npm_root in /opt/emsdk/node/*/lib/node_modules/npm/node_modules; do \
     && echo "${HTTP_CACHE_SEMANTICS_SHA256}  /tmp/http-cache-semantics.tgz" | sha256sum --check \
     && find /opt/emsdk -type d -path '*/npm/node_modules/http-cache-semantics' > /tmp/http-cache-semantics.list \
     && test -s /tmp/http-cache-semantics.list \
+    && failed=0 \
     && while IFS= read -r target; do \
         rm -rf "${target}" \
         && mkdir -p "${target}" \
         && tar -xzf /tmp/http-cache-semantics.tgz -C "${target}" --strip-components=1 \
-        && grep -F "\"version\": \"${HTTP_CACHE_SEMANTICS_VERSION}\"" "${target}/package.json"; \
+        && grep -F "\"version\": \"${HTTP_CACHE_SEMANTICS_VERSION}\"" "${target}/package.json" \
+        || failed=1; \
     done < /tmp/http-cache-semantics.list \
+    && test "${failed}" -eq 0 \
     && rm -f /tmp/http-cache-semantics.tgz /tmp/http-cache-semantics.list \
     && curl --fail --location --silent --show-error \
         --retry 8 --retry-delay 20 --retry-max-time 600 --retry-all-errors \
