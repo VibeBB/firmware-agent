@@ -154,7 +154,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if not any(not command.barrier for command in commands) and not matched_barrier:
         print("no commands matched the selection", file=sys.stderr)
-        return 2
+        return 0 if args.shard is not None else 2
     if args.jobs <= 1:
         for command in commands:
             print("$ " + " ".join(command.argv), flush=True)
