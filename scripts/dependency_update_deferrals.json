@@ -5,14 +5,14 @@
       "name": "*",
       "latest": "3.15",
       "review_by": "2027-01-08",
-      "reason": "Latest stable is 3.15, but the sdk-check group is not Python-3.15-ready: the openhands-sdk->litellm->fastuuid chain still lacks a cp315-capable fastuuid release, and litellm 1.108.35 also declares Requires-Python <3.15. Re-check when both constraints clear, then promote per the canary policy in docs/operations.md."
+      "reason": "Latest stable is 3.15, but the sdk-check group is not Python-3.15-ready: the openhands-sdk->litellm->fastuuid chain still lacks a cp315-capable fastuuid release (fastuuid 0.14.0), and openhands-sdk 1.73.1 still resolves litellm 1.108.35 (Requires-Python <3.15; upstream litellm 1.115.1 now allows <3.16). Re-check when both constraints clear, then promote per the canary policy in docs/operations.md."
     },
     {
       "surface": "bundled",
       "name": "npm-bundled-undici",
       "latest": "6.29.1 (npm 12.2.3)",
       "review_by": "2027-01-08",
-      "reason": "Emscripten SDK 7.0.3 ships npm 11.17.0 with undici 6.26.0; standalone npm 12.2.3 only ships undici 6.29.1. Keep the swap until the SDK bundles undici at least as new as UNDICI_VERSION."
+      "reason": "Emscripten SDK 7.0.5 ships npm 11.17.0 with undici 6.26.0; standalone npm 12.2.3 only ships undici 6.29.1. Keep the swap until the SDK bundles undici at least as new as UNDICI_VERSION."
     },
     {
       "surface": "docker-base",
