@@ -31,8 +31,9 @@ class Command:
 
 STAGES: dict[str, tuple[Command, ...]] = {
     "docs": (
-        Command(("uv", "run", "python", "scripts/verify_docs.py"), group="lint"),
+        Command((sys.executable, "scripts/verify_docs.py"), group="lint"),
         Command(("git", "diff", "--check"), group="lint"),
+        Command(("git", "diff", "--cached", "--check"), group="lint"),
     ),
     "fast": (
         Command(("uv", "sync", "--locked", "--all-groups"), barrier=True),
@@ -60,6 +61,7 @@ STAGES: dict[str, tuple[Command, ...]] = {
         ),
         Command(("uv", "run", "python", "scripts/verify_docs.py"), group="lint"),
         Command(("git", "diff", "--check"), group="lint"),
+        Command(("git", "diff", "--cached", "--check"), group="lint"),
     ),
 }
 
@@ -147,9 +149,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 2
-    if not any(not command.barrier for command in commands):
-        print("no commands matched the selection")
-        return 0
+    matched_barrier = args.match is not None and any(
+        command.barrier and args.match in " ".join(command.argv) for command in commands
+    )
+    if not any(not command.barrier for command in commands) and not matched_barrier:
+        print("no commands matched the selection", file=sys.stderr)
+        return 2
     if args.jobs <= 1:
         for command in commands:
             print("$ " + " ".join(command.argv), flush=True)
