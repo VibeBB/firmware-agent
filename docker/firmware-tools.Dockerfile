@@ -3,8 +3,8 @@ ARG UV_DIGEST=sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358
 # Emscripten SDK stage: digest-pinned, shared with the dashboard tools image
 # so the .mrb/WASM legs use one proven toolchain. ARGs used in FROM must be
 # declared before the first FROM.
-ARG EMSDK_VERSION=7.0.3
-ARG EMSDK_DIGEST=sha256:703408bd4840c3e2be1a774b7887bd2f70371e4be59c797a3de04e5e09144a11
+ARG EMSDK_VERSION=7.0.5
+ARG EMSDK_DIGEST=sha256:b65cf3fb6a6737d45401458342164e1e5a1f20b5917bc4dc6c445bae6a0f10c1
 # SDCC is built from the pinned upstream source release: Debian/Ubuntu
 # packages drop the PIC device files under device/non-free, so the apt
 # build cannot target pic14/pic16 at all. Upstream labels the PIC ports
